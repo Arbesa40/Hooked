@@ -1,0 +1,251 @@
+// hooked: rendering and views
+'use strict';
+
+const EQ = '<span class="eq"><i></i><i></i><i></i></span>';
+const skeleton = () => `<div class="skel">${'<i></i>'.repeat(6)}</div>`;
+const empty = (msg, extra = '') => `<div class="empty"><b>${esc(msg)}</b>${extra}</div>`;
+
+function rows(key, items, numbered = true) {
+  S.lists[key] = items;
+  if (!items.length) return empty('Nothing here yet.');
+  return items.map((it, i) => {
+    const p = parseTitle(it.title, it.channel);
+    return `<button class="row" data-list="${key}" data-i="${i}" data-vid="${esc(it.videoId)}">
+      ${numbered ? `<span class="row-n"><span class="num">${i + 1}</span>${EQ}</span>` : ''}
+      <img class="row-art" loading="lazy" alt="" src="${thumb(esc(it.videoId))}">
+      <span class="row-text"><span class="row-title">${esc(p.title)}</span><span class="row-artist">${esc(p.artist)}</span></span>
+      <span class="row-dur">${esc(pad(it.duration))}</span>
+    </button>`;
+  }).join('');
+}
+
+function covers(key, items) {
+  S.lists[key] = items;
+  return items.map((it, i) => {
+    const p = parseTitle(it.title, it.channel);
+    return `<button class="cover" style="--rot:${ROT[i % ROT.length]}deg" data-list="${key}" data-i="${i}" data-vid="${esc(it.videoId)}">
+      <img loading="lazy" alt="" src="${thumb(esc(it.videoId), 'hqdefault')}">
+      <span class="cover-cap"><b>${esc(p.title)}</b><span>${esc(p.artist)}</span></span>
+      <span class="cover-play">${IC.play}</span>
+    </button>`;
+  }).join('');
+}
+
+function cards(key, items) {
+  S.lists[key] = items;
+  return items.map((it, i) => `<button class="card" data-list="${key}" data-i="${i}">
+    <span class="card-img">${it.liked ? `<span class="liked-tile">${IC.heart}</span>` : `<img loading="lazy" alt="" src="${esc(it.thumb || '')}">`}<span class="card-play">${IC.play}</span></span>
+    <b>${esc(it.title)}</b><small>${esc(it.count || it.channel || 'Playlist')}</small>
+  </button>`).join('');
+}
+
+function markCurrent() {
+  const id = S.track?.videoId;
+  $$('[data-vid]').forEach(el => el.classList.toggle('cur', !!id && el.dataset.vid === id));
+}
+
+function renderTrack() {
+  const t = S.track;
+  $$('.js-title').forEach(e => { e.textContent = t ? t.title : 'Nothing playing'; });
+  $$('.js-artist').forEach(e => { e.textContent = t ? t.artist : 'Pick a track from Home or Search'; });
+  if (t) {
+    $$('.js-art').forEach(img => { img.src = thumb(t.videoId, 'hqdefault'); });
+    app.classList.add('hq');
+  }
+  app.classList.toggle('empty', !t);
+  markCurrent();
+}
+
+function renderQueue() {
+  const t = S.track;
+  $('.q-now').innerHTML = html(t ? rows('qnow', [{ videoId: t.videoId, title: t.title, channel: t.channel, duration: fmt(t.lengthSeconds) }], false) : empty('Nothing playing'));
+  const i = currentIndex();
+  const upcoming = S.inPlaylist && i >= 0 ? S.queue.slice(i + 1) : S.queue;
+  $('.q-title').textContent = S.inPlaylist ? `Next from: ${S.queueTitle}` : 'Up next';
+  $('.q-list').innerHTML = html(rows('queue', upcoming, false));
+  $$('.js-src').forEach(e => { e.textContent = t && S.inPlaylist ? ` · ${S.queueTitle}` : ''; });
+  markCurrent();
+}
+
+function renderToggles() {
+  app.classList.toggle('shuffle', S.shuffle);
+  app.dataset.repeat = S.repeat;
+  app.classList.toggle('panel-open', S.panelOpen);
+  app.dataset.panel = S.panel;
+}
+
+function renderVolume() {
+  const v = S.muted ? 0 : S.volume;
+  app.dataset.vol = v === 0 ? 'mute' : v < 50 ? 'low' : 'high';
+  const el = $('.vol');
+  el.value = v;
+  el.style.setProperty('--p', v + '%');
+}
+
+// page.js reads this flag from site storage before YouTube loads
+function renderAds() {
+  app?.classList.toggle('ads-on', S.blockAds);
+  try { localStorage.setItem('hooked:blockAds', S.blockAds ? '1' : '0'); } catch {}
+}
+
+function setBlockAds(on, announce = true) {
+  if (S.blockAds === on) return;
+  S.blockAds = on;
+  renderAds();
+  if (announce) toast(`Ad blocking ${on ? 'on' : 'off'}. Reload YouTube to apply.`, { label: 'Reload', fn: () => location.reload() });
+}
+
+function renderFab() {
+  host?.classList.toggle('fab-on', S.showFab);
+  app?.classList.toggle('fab-on', S.showFab);
+}
+
+function setColor(hex) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  app.style.setProperty('--np', hex);
+  app.style.setProperty('--on', lum > 0.6 ? '#0b0b0b' : '#ffffff');
+  app.style.setProperty('--on-muted', lum > 0.6 ? 'rgba(0,0,0,.62)' : 'rgba(255,255,255,.72)');
+}
+
+// views
+function go(view) {
+  if (view !== S.view && S.view !== 'now') S.lastView = S.view;
+  S.view = view;
+  app.dataset.view = view;
+  $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === view));
+  if (view === 'home') loadHome();
+  if (view === 'library') loadLibrary();
+  if (view === 'search') {
+    if (!$('.search-body').innerHTML) doSearch('');
+    if (!isMobile()) setTimeout(() => $('.search-input').focus(), 60);
+  }
+}
+
+function renderTabs() {
+  $$('.btab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.homeTab || b.dataset.tab === S.libTab));
+}
+
+async function getGenre(g) {
+  if (S.cache[g]) return S.cache[g];
+  let items = [];
+  try { items = (g === 'For you' ? await call('browse', 'FEwhat_to_watch') : await call('search', `${g} music`)).videos; } catch {}
+  if (g === 'For you' && items.length < 4) try { items = (await call('search', 'top music hits this week')).videos; } catch {}
+  if (items.length) S.cache[g] = items;
+  return items;
+}
+
+let homeSeq = 0;
+async function loadHome() {
+  const seq = ++homeSeq;
+  renderTabs();
+  const body = $('.home-body'), chips = $('.chips');
+  chips.hidden = S.homeTab !== 'foryou';
+  if (S.homeTab === 'recent') {
+    body.innerHTML = html(S.recent.length ? `<div class="tracks">${rows('recent', S.recent)}</div>` : empty('Play something and it shows up here.'));
+    return markCurrent();
+  }
+  const renderChips = () => {
+    chips.innerHTML = html(GENRES.map(g => `<button class="chip${g === S.genre ? ' on' : ''}" data-genre="${esc(g)}">${esc(g)}${S.cache[g] ? `<sup>${S.cache[g].length}</sup>` : ''}</button>`).join(''));
+  };
+  renderChips();
+  if (!S.cache[S.genre]) body.innerHTML = html(skeleton());
+  const items = await getGenre(S.genre);
+  if (seq !== homeSeq) return;
+  renderChips();
+  body.innerHTML = html(items.length
+    ? `<div class="covers">${covers('home-c', items.slice(0, 8))}</div><h3 class="sec">Tracks</h3><div class="tracks">${rows('home', items.slice(8).length ? items.slice(8) : items)}</div>`
+    : empty("Couldn't load music right now.", '<button class="pill solid" data-genre="For you">Try again</button>'));
+  markCurrent();
+}
+
+let searchSeq = 0, searchTimer;
+async function doSearch(q) {
+  q = q.trim();
+  const seq = ++searchSeq, body = $('.search-body');
+  if (!q) {
+    body.innerHTML = html(`<h3 class="sec">Genres</h3><div class="tiles">${TILES.map(([name, c, fg]) => `<button class="tile" style="--c:${c};--fg:${fg || '#fff'}" data-tile="${esc(name)}">${esc(name)}</button>`).join('')}</div>`);
+    return;
+  }
+  body.innerHTML = html(skeleton());
+  let r = { videos: [], playlists: [] };
+  try { r = await call('search', q); } catch {}
+  if (seq !== searchSeq) return;
+  body.innerHTML = html((r.videos.length ? `<h3 class="sec">Songs</h3><div class="tracks">${rows('search', r.videos)}</div>` : empty(`No results for “${q}”`))
+    + (r.playlists.length ? `<h3 class="sec">Playlists &amp; albums</h3><div class="grid">${cards('search-pl', r.playlists)}</div>` : ''));
+  markCurrent();
+}
+
+async function getPlaylists() {
+  if (S.cache.pl) return S.cache.pl;
+  let pls = [];
+  for (const id of ['FEplaylist_aggregation', 'FElibrary']) {
+    try { pls = (await call('browse', id)).playlists; } catch {}
+    if (pls.length) break;
+  }
+  pls = pls.filter(p => p.playlistId !== 'LL');
+  if (pls.length) S.cache.pl = pls;
+  return pls;
+}
+
+async function isLoggedIn() {
+  if (S.loggedIn === null) S.loggedIn = await call('loggedIn').catch(() => null);
+  return S.loggedIn;
+}
+
+let libSeq = 0;
+async function loadLibrary() {
+  const seq = ++libSeq, body = $('.lib-body');
+  renderTabs();
+  if (!(await isLoggedIn())) {
+    body.innerHTML = html(empty('Sign in to YouTube to see your playlists and liked videos.', '<button class="pill solid" data-act="peek">Open YouTube to sign in</button>'));
+    return;
+  }
+  if (S.libTab === 'liked') {
+    body.innerHTML = html(skeleton());
+    let r = null;
+    try { r = await call('browse', 'VLLL'); } catch {}
+    if (seq !== libSeq) return;
+    const items = (r?.videos || []).map((v, i) => ({ ...v, playlistId: 'LL', index: Number.isInteger(v.index) ? v.index : i }));
+    body.innerHTML = html(items.length ? `<div class="tracks">${rows('liked', items)}</div>` : empty('No liked videos yet.'));
+  } else {
+    if (!S.cache.pl) body.innerHTML = html(skeleton());
+    const pls = await getPlaylists();
+    if (seq !== libSeq) return;
+    body.innerHTML = html(`<div class="grid">${cards('lib-pl', [LIKED, ...pls])}</div>`);
+  }
+  markCurrent();
+}
+
+async function loadSide() {
+  const list = $('.side-list');
+  if (!(await isLoggedIn())) {
+    list.innerHTML = html('<p class="side-note">Sign in to YouTube to see your playlists here.</p>');
+    return;
+  }
+  const items = [LIKED, ...(await getPlaylists()).slice(0, 15)];
+  S.lists.side = items;
+  list.innerHTML = html(items.map((it, i) => `<button class="side-item" data-list="side" data-i="${i}">
+    ${it.liked ? `<span class="liked-tile">${IC.heart}</span>` : `<img loading="lazy" alt="" src="${esc(it.thumb || '')}">`}
+    <span><b>${esc(it.title)}</b><small>${esc(it.count || 'Playlist')}</small></span></button>`).join(''));
+}
+
+let listSeq = 0;
+async function openPlaylist(it) {
+  const seq = ++listSeq;
+  go('list');
+  $('.list-head').innerHTML = html(`${it.liked ? `<span class="liked-tile list-cover">${IC.heart}</span>` : `<img class="list-cover" alt="" src="${esc(it.thumb || '')}">`}
+    <div class="list-info"><p class="eyebrow">Playlist</p><h2 class="h-xl list-title">${esc(it.title || 'Playlist')}</h2><p class="list-meta">${esc(it.count || '')}</p></div>`);
+  $('.list-body').innerHTML = html(skeleton());
+  let r = null;
+  try { r = await call('browse', 'VL' + it.playlistId); } catch {}
+  if (seq !== listSeq) return;
+  const items = (r?.videos || []).map((v, i) => ({ ...v, playlistId: v.playlistId || it.playlistId, index: Number.isInteger(v.index) ? v.index : i }));
+  if (r?.title) $('.list-title').textContent = r.title;
+  if (!it.liked && !it.thumb && items[0]) $('.list-cover').src = thumb(items[0].videoId, 'hqdefault');
+  $('.list-meta').textContent = items.length ? `${items.length} tracks` : '';
+  $('.list-body').innerHTML = html(items.length
+    ? `<div class="list-actions"><button class="big-play" data-act="list-play" aria-label="Play">${IC.play}</button><button class="icon" data-act="list-shuffle" title="Shuffle play" aria-label="Shuffle play">${IC.shuffle}</button></div><div class="tracks">${rows('list', items)}</div>`
+    : empty('This playlist is empty or private.'));
+  markCurrent();
+}

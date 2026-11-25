@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "hooked — music mode for YouTube",
+  "short_name": "hooked",
+  "version": "1.0.0",
+  "description": "Turns YouTube into a clean music player. Audio keeps playing from YouTube itself.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "hooked",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://i.ytimg.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+      "js": ["page.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+      "js": [
+        "src/config.js",
+        "src/env.js",
+        "src/utils.js",
+        "src/icons.js",
+        "src/template.js",
+        "src/render.js",
+        "src/player.js",
+        "src/ui.js",
+        "src/main.js"
+      ],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["ui.css"],
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"]
+    }
+  ],
+  "commands": {
+    "toggle-music-mode": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Toggle music mode"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+// hooked: builds the UI and starts it
+'use strict';
+
+function buildUI() {
+  host = document.createElement('div');
+  host.id = 'hooked-root';
+  root = host.attachShadow({ mode: 'open' });
+  ENV.styles(root, () => host.classList.add('ready'));
+  setTimeout(() => host.classList.add('ready'), 2000);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html(TEMPLATE);
+  root.append(tpl.content);
+  document.documentElement.appendChild(host);
+  app = $('.app');
+  bindUI();
+}
+
+async function boot() {
+  let saved = DEFAULTS;
+  try {
+    saved = await ENV.get(DEFAULTS);
+    S.recent = (await ENV.get({ recent: [] }, 'local')).recent;
+  } catch {}
+  Object.assign(S, saved);
+  document.documentElement.classList.toggle('hooked-on', S.enabled);
+
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  buildUI();
+  renderFab();
+  renderAds();
+  renderToggles();
+  renderVolume();
+  setEnabled(S.enabled);
+
+  // youtube.com/#hooked turns music mode on
+  const fromHash = () => {
+    if (location.hash !== '#hooked') return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (!S.enabled) { setEnabled(true); save({ enabled: true }); }
+  };
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
+
+  SEL.navEvents.forEach(ev => document.addEventListener(ev, () => { lastHref = location.href; refreshTrack(); }));
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('keyup', onKey, true);
+  setInterval(() => {
+    if (!S.enabled) return;
+    bindVideo();
+    if (!video() && app.classList.contains('playing')) onPlayState();
+    if (location.href !== lastHref) { lastHref = location.href; refreshTrack(); }
+  }, 1000);
+
+  ENV.onChange(changes => {
+    if ('enabled' in changes && changes.enabled.newValue !== S.enabled) setEnabled(!!changes.enabled.newValue);
+    if ('showFab' in changes) { S.showFab = changes.showFab.newValue !== false; renderFab(); }
+    if ('blockAds' in changes) setBlockAds(!!changes.blockAds.newValue, S.enabled);
+  });
+}
+
+boot();

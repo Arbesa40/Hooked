@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hooked</title>
+  <style>
+    :root {
+      --bg: #121212; --panel: #181818; --raise: #242424; --text: #fff; --muted: #a7a7a7; --accent: #1DB954;
+      font-family: Inter, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { width: 320px; margin: 0; padding: 18px; color: var(--text); background: var(--bg); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+    .logo { width: 150px; height: auto; color: var(--text); display: block; margin-bottom: 18px; }
+    .card { padding: 18px; border-radius: 14px; background: var(--panel); transition: background .3s; }
+    .card.on { background: linear-gradient(160deg, #1DB954 0%, #138a3e 100%); color: #000; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 34px; font-weight: 800; line-height: .95; letter-spacing: -0.05em; }
+    .status { margin: 10px 0 0; font-size: 13px; font-weight: 600; opacity: .75; }
+    .switch { position: relative; flex: none; width: 52px; height: 30px; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+    .switch span { position: absolute; inset: 0; border-radius: 999px; background: #3a3a3a; transition: background .2s; }
+    .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .switch input:checked + span { background: #000; }
+    .switch input:checked + span::after { transform: translateX(22px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .opt { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--panel); font-size: 14px; font-weight: 600; }
+    .opt .switch { width: 42px; height: 24px; }
+    .opt .switch span::after { width: 18px; height: 18px; }
+    .opt .switch input:checked + span { background: var(--accent); }
+    .opt .switch input:checked + span::after { transform: translateX(18px); }
+    .beta { padding: 1px 6px; border-radius: 4px; background: var(--raise); color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .hint { color: var(--muted); font-size: 12px; font-weight: 500; }
+    h2 { margin: 20px 0 8px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 0; font-size: 13px; }
+    dt { text-align: right; }
+    dd { margin: 0; color: var(--muted); }
+    kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 5px; background: var(--raise); color: var(--text); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.4; text-align: center; }
+    button.open { width: 100%; height: 40px; margin-top: 18px; border: 0; border-radius: 999px; background: var(--text); color: #000; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform .15s; }
+    button.open:hover { transform: scale(1.02); }
+  </style>
+</head>
+<body>
+  <svg class="logo" viewBox="0 0 856 203" aria-label="hooked" role="img" fill="currentColor"><path fill-rule="evenodd" transform="scale(0.5531)" d="M159.2 121.8L155.2 126.2L154.0 128.8L153.5 131.0L153.8 211.5L155.0 211.8L162.2 205.2L173.0 197.2L186.2 189.5L198.8 184.2L205.5 182.0L213.5 180.2L225.2 179.0L233.8 179.2L241.5 180.2L250.0 182.5L254.0 184.0L259.2 186.8L265.2 191.0L271.8 197.2L277.5 205.5L281.2 213.8L284.0 224.2L284.8 231.8L284.5 325.2L285.5 332.5L287.2 338.0L291.0 344.8L297.5 352.0L304.0 356.8L314.8 362.0L324.0 364.8L335.8 366.5L343.0 366.2L346.8 365.5L349.8 364.0L350.5 363.0L350.2 209.2L347.5 192.5L342.5 176.0L334.5 160.0L330.2 153.2L325.2 146.5L319.5 139.8L310.0 130.8L302.5 125.0L295.2 120.2L284.0 114.2L277.0 111.2L267.5 108.0L251.8 104.2L233.5 102.5L223.5 102.5L212.8 103.2L205.2 104.2L188.5 108.2L180.0 111.2L164.8 118.2ZM131.8 0.8L126.2 0.0L121.0 0.0L112.8 0.8L100.8 4.0L92.0 8.0L85.0 12.8L77.2 20.5L73.2 27.0L71.0 33.2L69.8 40.8L69.8 251.0L69.2 252.0L67.8 253.0L60.2 253.0L54.2 253.8L41.0 257.0L28.8 262.8L22.2 267.0L18.2 270.2L13.0 275.5L8.0 282.0L3.0 291.5L0.2 302.0L0.0 313.5L0.8 318.2L3.0 325.2L5.2 330.0L7.8 334.0L15.0 341.8L20.5 345.8L26.8 349.0L34.0 351.8L43.2 353.8L49.5 354.2L56.8 354.2L64.8 353.5L70.5 352.5L78.0 350.5L87.0 347.2L94.2 343.8L101.2 339.5L107.5 335.0L114.0 329.2L120.5 322.2L127.5 312.0L131.2 304.0L133.5 297.8L135.2 289.2L136.0 280.2L136.0 3.8L134.8 2.0Z"/><path fill-rule="evenodd" transform="translate(234.1 72)" d="M457.2 34.2L448.0 36.8L439.5 41.0L434.0 45.0L429.0 50.0L425.2 55.0L423.0 58.8L419.5 67.2L418.0 74.0L417.5 78.5L417.5 85.2L418.0 90.5L419.0 95.2L422.8 105.0L426.8 111.8L429.2 114.8L434.8 120.0L440.0 123.8L443.8 125.8L453.5 129.2L460.5 130.5L471.8 130.5L482.0 128.8L490.2 125.5L498.2 120.2L505.0 114.0L507.8 110.2L508.5 108.8L508.2 108.0L504.0 105.2L497.8 102.2L492.2 100.5L489.5 100.2L483.0 106.0L477.0 109.2L468.8 111.0L464.2 111.0L458.2 110.0L452.5 107.5L448.2 104.5L445.0 101.2L441.5 95.5L440.2 91.8L440.5 91.0L441.5 90.5L513.2 90.5L514.0 89.8L514.2 87.5L514.2 77.8L512.8 69.0L509.8 60.2L505.8 53.0L499.2 45.8L493.2 41.0L485.2 37.0L475.8 34.2L470.0 33.5L464.2 33.5ZM440.2 72.0L442.5 66.8L444.8 63.2L448.0 59.8L451.8 57.0L456.2 54.8L459.8 53.8L465.0 53.0L468.5 53.0L476.0 54.8L480.8 57.0L483.2 58.8L487.0 62.5L488.8 65.0L490.8 68.8L491.8 72.5L490.8 73.2L441.2 73.2ZM261.2 34.2L250.8 37.2L242.2 41.5L236.8 45.5L231.8 50.5L228.8 54.5L225.8 59.5L223.0 65.5L220.8 74.0L220.2 78.2L220.2 85.5L221.8 94.8L224.5 102.2L226.8 106.8L230.5 112.2L236.8 118.8L244.8 124.2L252.5 127.8L262.5 130.2L276.5 130.5L284.5 129.2L294.0 125.8L301.0 121.8L307.5 116.2L312.0 111.0L314.8 107.0L317.8 101.0L320.8 91.8L321.8 83.0L320.8 72.8L317.8 63.5L315.5 58.8L312.8 54.2L309.5 50.2L305.2 46.0L299.0 41.2L290.2 37.0L280.5 34.2L274.8 33.5L267.5 33.5ZM268.2 53.2L273.8 53.2L278.8 54.2L284.8 56.8L289.5 60.0L294.0 64.8L297.0 69.8L299.0 75.5L299.0 77.5L299.8 80.8L299.8 84.5L298.0 92.0L295.8 96.8L292.0 101.8L288.5 105.0L283.8 108.0L278.5 110.0L272.5 111.0L265.5 110.5L260.8 109.2L255.8 106.8L252.0 104.0L247.5 99.2L244.5 94.0L242.8 88.2L242.2 84.2L242.5 77.2L243.5 73.2L246.2 67.0L249.0 63.2L253.8 58.8L258.8 55.8L263.0 54.2ZM149.2 34.2L145.2 35.0L139.2 37.0L130.5 41.2L126.5 44.0L122.0 48.0L117.0 54.0L112.0 62.5L109.2 71.0L108.0 79.5L108.0 85.0L109.0 92.5L112.2 102.0L114.0 105.8L117.0 110.5L122.5 116.8L131.5 123.5L135.5 125.8L139.8 127.5L144.5 129.0L150.8 130.2L164.8 130.5L172.2 129.2L180.0 126.8L189.2 121.5L192.5 119.0L197.5 114.0L201.8 108.5L206.0 100.5L208.0 95.0L209.0 90.8L209.8 85.0L209.8 80.0L208.2 70.2L205.5 62.5L203.2 58.0L199.8 52.8L193.8 46.2L186.0 40.8L178.5 37.0L168.0 34.2L162.2 33.5L156.8 33.5ZM156.2 53.2L163.2 53.5L168.2 54.8L173.2 57.0L176.0 58.8L180.5 63.0L184.0 67.8L186.2 72.8L187.5 78.5L187.5 86.0L187.0 88.8L185.2 94.0L181.8 99.8L177.8 104.0L172.0 108.0L165.5 110.2L160.8 111.0L155.2 110.8L148.0 109.0L144.0 107.0L139.5 103.8L136.0 100.0L133.2 95.8L130.8 89.5L130.0 85.2L130.0 79.5L131.0 74.2L132.8 69.5L135.8 64.5L139.0 61.0L144.8 56.8L149.0 54.8ZM0.5 0.5L0.0 1.2L0.2 128.2L5.0 128.8L20.2 128.8L21.8 128.2L22.0 77.8L22.5 73.8L23.8 69.2L25.8 65.2L28.0 62.2L31.2 59.0L34.2 57.0L38.8 54.8L41.2 54.0L46.0 53.2L50.8 53.2L58.5 55.0L63.8 57.8L66.0 59.5L69.0 62.8L72.8 69.5L74.2 76.5L74.2 128.0L75.2 128.8L96.2 128.5L96.8 128.0L96.5 70.8L95.5 65.5L93.8 60.0L91.5 54.8L89.5 51.5L83.5 44.8L77.2 40.0L68.8 36.0L63.5 34.5L58.8 33.8L49.2 33.5L40.5 35.0L34.5 37.0L30.0 39.2L26.2 41.8L23.2 44.5L22.5 44.5L22.0 44.0L22.0 1.0L21.5 0.5ZM621.5 0.5L600.5 0.5L599.8 1.2L600.0 34.8L599.5 43.5L598.5 43.5L596.8 41.8L593.0 39.2L588.5 37.0L582.5 35.0L573.8 33.5L566.5 33.5L562.5 34.0L553.8 36.2L547.8 38.8L543.8 41.0L538.8 44.8L534.2 49.2L529.2 56.0L526.0 62.2L524.0 68.0L522.8 73.2L522.0 82.5L523.2 93.8L525.2 100.2L527.0 104.2L531.2 111.5L536.2 117.2L542.5 122.5L550.2 126.8L561.0 130.0L564.8 130.5L575.2 130.5L581.8 129.5L587.2 127.8L593.2 124.5L598.8 120.2L599.8 120.5L599.8 123.8L601.0 124.8L604.8 124.8L610.0 123.5L616.0 120.2L618.5 117.8L620.0 115.5L621.2 112.5L621.8 109.8ZM569.5 53.2L575.5 53.2L579.8 54.0L584.8 56.0L590.2 59.8L593.8 63.2L597.0 67.8L599.0 72.2L600.2 79.0L600.2 86.8L599.5 90.5L597.0 96.5L594.2 100.5L589.8 105.0L585.5 107.8L580.0 110.0L574.2 111.0L567.2 110.5L562.2 109.2L557.5 107.0L553.8 104.2L550.5 101.0L547.2 96.0L544.8 89.8L544.8 88.2L544.0 85.8L544.0 78.5L545.0 74.0L548.0 67.0L550.5 63.5L554.5 59.5L560.0 56.0L563.8 54.5ZM334.0 0.5L333.5 1.0L333.2 9.5L333.5 128.2L355.2 128.8L355.8 128.2L355.8 87.2L356.8 87.0L367.8 99.2L374.0 107.0L392.5 128.2L421.5 128.5L421.5 127.2L380.5 80.5L380.8 79.5L421.0 37.0L421.0 36.0L392.0 36.0L361.5 68.8L356.8 74.2L356.2 74.2L355.8 73.8L355.8 1.0L354.8 0.2Z"/></svg>
+
+  <div class="card" id="card">
+    <div class="row">
+      <h1>Music<br>mode</h1>
+      <label class="switch"><input type="checkbox" id="enabled" aria-label="Music mode"><span></span></label>
+    </div>
+    <p class="status" id="status">Off · normal YouTube</p>
+  </div>
+
+  <div class="opt row">
+    <span>Floating hooked button on YouTube</span>
+    <label class="switch"><input type="checkbox" id="fab" aria-label="Floating button"><span></span></label>
+  </div>
+
+  <div class="opt row">
+    <span>Block ads <small class="beta">beta</small><br><small class="hint">Reload YouTube after changing.</small></span>
+    <label class="switch"><input type="checkbox" id="ads" aria-label="Block ads"><span></span></label>
+  </div>
+
+  <h2>Shortcuts</h2>
+  <dl>
+    <dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
+    <dt><kbd>Shift</kbd> <kbd>N</kbd> / <kbd>P</kbd></dt><dd>Next / previous</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Seek 5 seconds</dd>
+    <dt><kbd>M</kbd></dt><dd>Mute</dd>
+    <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>M</kbd></dt><dd>Toggle music mode</dd>
+  </dl>
+
+  <button class="open" id="open" hidden>Open YouTube</button>
+  <script src="popup.js"></script>
+</body>
+</html>

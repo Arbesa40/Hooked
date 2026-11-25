@@ -1,0 +1,25 @@
+# Packaged builds
+*.zip
+*.crx
+*.xpi
+
+# Extension signing keys
+*.pem
+
+# Dependencies and logs
+node_modules/
+*.log
+
+# Environment
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

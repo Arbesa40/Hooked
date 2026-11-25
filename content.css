@@ -1,0 +1,23 @@
+/* hooked: hides YouTube's layout with CSS only */
+#hooked-root {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  pointer-events: none !important;
+  display: block !important;
+}
+
+#hooked-root:not(.ready) {
+  visibility: hidden !important;
+}
+
+html.hooked-on:not(.hooked-peek) {
+  background: #121212 !important;
+  overflow: hidden !important;
+}
+
+/* ⚠ YouTube: hide body; the video keeps playing */
+html.hooked-on:not(.hooked-peek) body {
+  visibility: hidden !important;
+  overflow: hidden !important;
+}
