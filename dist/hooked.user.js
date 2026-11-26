@@ -1394,7 +1394,12 @@ function bindUI() {
   $('.vol').addEventListener('input', e => setVolume(+e.target.value, false));
   const input = $('.search-input');
   input.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(input.value), 450); });
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(input.value); input.blur(); } });
+}
+
+function submitSearch(input) {
+  clearTimeout(searchTimer);
+  doSearch(input.value);
+  input.blur();
 }
 
 function onKey(e) {
@@ -1405,9 +1410,18 @@ function onKey(e) {
     save({ enabled: S.enabled });
     return;
   }
+  const path = e.composedPath(), target = path[0];
+  if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '')) {
+    // Typing inside hooked's shadow DOM: YouTube sees the event retargeted to #hooked-root
+    // (a plain div), not an input, so its own shortcuts (K, Space, J, L, M, F…) would fire
+    // on every keystroke. Stop the event here; the default action (typing) still happens.
+    if (host && path.includes(host)) {
+      e.stopImmediatePropagation();
+      if (e.type === 'keydown' && e.key === 'Enter' && !e.isComposing && target.classList.contains('search-input')) submitSearch(target);
+    }
+    return;
+  }
   if (!S.enabled || S.peek || e.ctrlKey || e.metaKey || e.altKey) return;
-  const target = e.composedPath()[0];
-  if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '')) return;
   const keys = {
     Space: !e.shiftKey && togglePlay,
     KeyN: e.shiftKey && next,
@@ -1441,6 +1455,8 @@ function buildUI() {
 }
 
 async function boot() {
+  // Registered first thing (content scripts run before YouTube's) so onKey sees keys before YouTube does
+  ['keydown', 'keypress', 'keyup'].forEach(t => window.addEventListener(t, onKey, true));
   let saved = DEFAULTS;
   try {
     saved = await ENV.get(DEFAULTS);
@@ -1467,8 +1483,6 @@ async function boot() {
   window.addEventListener('hashchange', fromHash);
 
   SEL.navEvents.forEach(ev => document.addEventListener(ev, () => { lastHref = location.href; refreshTrack(); }));
-  window.addEventListener('keydown', onKey, true);
-  window.addEventListener('keyup', onKey, true);
   setInterval(() => {
     if (!S.enabled) return;
     bindVideo();

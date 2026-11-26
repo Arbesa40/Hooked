@@ -16,6 +16,8 @@ function buildUI() {
 }
 
 async function boot() {
+  // Registered first thing (content scripts run before YouTube's) so onKey sees keys before YouTube does
+  ['keydown', 'keypress', 'keyup'].forEach(t => window.addEventListener(t, onKey, true));
   let saved = DEFAULTS;
   try {
     saved = await ENV.get(DEFAULTS);
@@ -42,8 +44,6 @@ async function boot() {
   window.addEventListener('hashchange', fromHash);
 
   SEL.navEvents.forEach(ev => document.addEventListener(ev, () => { lastHref = location.href; refreshTrack(); }));
-  window.addEventListener('keydown', onKey, true);
-  window.addEventListener('keyup', onKey, true);
   setInterval(() => {
     if (!S.enabled) return;
     bindVideo();
