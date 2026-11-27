@@ -15,6 +15,7 @@ hooked hides the YouTube page and puts a music interface on top. Playback still 
 - **Player bar** with shuffle, repeat (all / one), seek, volume and a queue panel
 - **Home, Search and Library** views powered by YouTube's own data, including your playlists and liked videos
 - **Recent** tracks you've played
+- **Lyrics** from [LRCLIB](https://lrclib.net): synced lines that follow the song (click one to jump there), with plain lyrics as a fallback
 - **Media controls** on the lock screen, notification shade and keyboard media keys
 - **Responsive**: sidebar on desktop, bottom tabs and a full-screen player on phones
 - **Show YouTube** button to drop back to the real page for comments, sign-in and so on
@@ -65,12 +66,14 @@ Open **youtube.com/#hooked**, tap the floating **hooked** button, or use the pop
 | `src/utils.js` | Helpers and the bridge to `page.js` |
 | `src/icons.js` / `src/template.js` | Icons, logo and UI markup |
 | `src/render.js` | Rendering and the Home, Search and Library views |
+| `src/lyrics.js` | Lyrics panel: LRC parsing, line sync, timing nudge and cache |
 | `src/player.js` | Playback, queue, track sync and media session |
 | `src/ui.js` | Modes, toasts, clicks and keyboard shortcuts |
 | `src/main.js` | Builds the UI and starts hooked |
 | `page.js` | Runs in YouTube's page to reach the player and InnerTube API |
-| `background.js` | Cover art, dominant colour, shortcut and badge |
+| `background.js` | Cover art, dominant colour, lyrics, shortcut and badge |
 | `color.js` | Colour extraction shared by the extension and lite build |
+| `lrclib.js` | Lyrics lookup on LRCLIB, shared by the extension and lite build |
 | `content.css` / `ui.css` | Page hiding rules / UI styles |
 | `popup.html` / `popup.js` | Toolbar popup |
 | `lite-shim.js` | Extension API stand-ins for the single-file build |
@@ -90,7 +93,7 @@ Code that depends on YouTube's markup or API is marked with `⚠ YouTube`. If so
 
 - Search, Home and Library rely on YouTube's internal API, which can change without notice.
 - Ad blocking is best effort and may stop working when YouTube changes how ads are delivered.
-- Lyrics are not implemented yet.
+- Lyrics come from LRCLIB's community database, so some tracks have none, and music videos with long intros may need the timing nudged with − / +.
 - Tested in Chromium browsers only.
 
 ## Disclaimer

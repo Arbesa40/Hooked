@@ -194,6 +194,7 @@ function setTrack(t, force) {
     pushRecent(t);
   }
   renderTrack();
+  if (!same && lyricsOpen()) loadLyrics();
   loadArt(t.videoId);
   loadQueue();
   if (!same) { pendingId = null; ensurePlaying(t.videoId); }

@@ -7,6 +7,7 @@ const ENV = window.__hookedLite || {
   set: (values, area = 'sync') => chrome.storage[area].set(values),
   onChange: fn => chrome.storage.onChanged.addListener((changes, area) => { if (area === 'sync') fn(changes); }),
   art: videoId => chrome.runtime.sendMessage({ type: 'art', videoId }),
+  lyrics: ({ artist, title, channel, duration }) => chrome.runtime.sendMessage({ type: 'lyrics', artist, title, channel, duration }),
   styles(shadow, ready) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';

@@ -94,7 +94,7 @@ const TEMPLATE = `
     <p class="plabel q-title">Up next</p><div class="tracks q-list"></div>
   </div>
   <div class="panel-body pb-lyrics">
-    <div class="lyrics-empty">${IC.mic}<h3>Lyrics are on the way</h3><p>Synced lyrics will show up here in a future version of hooked.</p></div>
+    <div class="lyrics-empty">${IC.mic}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>
   </div>
 </aside>
 

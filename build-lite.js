@@ -25,6 +25,7 @@ window.__hooked = true;
 const HOOKED_UI_CSS = ${JSON.stringify(read('ui.css'))};
 const HOOKED_PAGE_CSS = ${JSON.stringify(read('content.css'))};
 ${read('color.js')}
+${read('lrclib.js')}
 ${read('lite-shim.js')}
 ${read('page.js')}
 ${content}

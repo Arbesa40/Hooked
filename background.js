@@ -1,5 +1,5 @@
-// hooked background: cover art, colour, shortcut and badge
-importScripts('color.js');
+// hooked background: cover art, colour, lyrics, shortcut and badge
+importScripts('color.js', 'lrclib.js');
 
 const cache = new Map();
 
@@ -38,6 +38,28 @@ async function getArt(videoId) {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type !== 'art' || !/^[\w-]{6,20}$/.test(msg.videoId || '')) return;
   getArt(msg.videoId).then(reply, () => reply(null));
+  return true;
+});
+
+// Lyrics from LRCLIB, fetched here so YouTube's page rules don't apply
+const lyricsCache = new Map();
+const getLrclib = hookedLrclibGetter({ 'Lrclib-Client': `hooked/${chrome.runtime.getManifest().version} (https://github.com/Arbesa40/Hooked)` });
+
+async function getLyrics(q) {
+  const key = `${q.artist}\n${q.title}\n${q.channel}\n${Math.round(q.duration)}`;
+  if (lyricsCache.has(key)) return lyricsCache.get(key);
+  const result = await hookedLyrics(q, getLrclib);
+  if (!result?.error) {
+    lyricsCache.set(key, result);
+    if (lyricsCache.size > 100) lyricsCache.delete(lyricsCache.keys().next().value);
+  }
+  return result;
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg?.type !== 'lyrics' || typeof msg.title !== 'string' || typeof msg.artist !== 'string') return;
+  const q = { artist: msg.artist.slice(0, 200), title: msg.title.slice(0, 200), channel: String(msg.channel || '').slice(0, 200), duration: Math.max(0, Math.min(36000, Number(msg.duration) || 0)) };
+  getLyrics(q).then(reply, () => reply({ error: 'offline' }));
   return true;
 });
 

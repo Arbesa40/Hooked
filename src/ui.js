@@ -20,6 +20,7 @@ function setPeek(on, forAd = false) {
   S.peekForAd = on && forAd;
   document.documentElement.classList.toggle('hooked-peek', on);
   host?.classList.toggle('peek', on);
+  if (!on && lyricsOpen()) loadLyrics();
 }
 
 let saveTimer, pendingSave = {};
@@ -70,6 +71,9 @@ const ACTIONS = {
   queue: () => togglePanel('queue'),
   lyrics: () => togglePanel('lyrics'),
   closepanel: () => { S.panelOpen = false; renderToggles(); },
+  'lyrics-retry': () => loadLyrics(true),
+  'ly-sooner': () => nudgeLyrics(-0.5),
+  'ly-later': () => nudgeLyrics(0.5),
   back: () => go(S.lastView || 'home'),
   peek: () => setPeek(true),
   'peek-ad': () => setPeek(true, true),
@@ -89,12 +93,13 @@ const ACTIONS = {
 };
 
 function onClick(e) {
-  const el = e.target.closest('[data-act],[data-nav],[data-i],[data-genre],[data-tile],[data-tab],[data-panel]');
+  const el = e.target.closest('[data-act],[data-nav],[data-i],[data-lyt],[data-genre],[data-tile],[data-tab],[data-panel]');
   if (!e.target.closest('.menu, [data-act="menu"]') || (el?.closest('.menu') && !/-toggle$/.test(el.dataset.act || ''))) app.classList.remove('menu-open');
   if (!el) return;
   const d = el.dataset;
   if (d.act) return ACTIONS[d.act]?.();
   if (d.nav) return go(d.nav);
+  if (d.lyt !== undefined) return seekLyric(+d.lyt);
   if (d.i !== undefined) return play(S.lists[d.list]?.[+d.i]);
   if (d.genre) { S.genre = d.genre; if (d.genre === 'For you') delete S.cache['For you']; return loadHome(); }
   if (d.tile) { $('.search-input').value = d.tile; return doSearch(d.tile); }

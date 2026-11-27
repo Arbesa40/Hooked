@@ -26,7 +26,8 @@
   "host_permissions": [
     "https://www.youtube.com/*",
     "https://m.youtube.com/*",
-    "https://i.ytimg.com/*"
+    "https://i.ytimg.com/*",
+    "https://lrclib.net/*"
   ],
   "content_scripts": [
     {
@@ -44,6 +45,7 @@
         "src/icons.js",
         "src/template.js",
         "src/render.js",
+        "src/lyrics.js",
         "src/player.js",
         "src/ui.js",
         "src/main.js"

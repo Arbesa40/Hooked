@@ -39,6 +39,10 @@ function parseTitle(rawTitle = '', rawChannel = '') {
     .replace(/\s*\|.*$/, '')
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .trim();
+  // "Title by Artist" when the artist part matches the channel: "Wamlambez by Sailors 254"
+  const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const by = !m && title.match(/^(.+?)\s+by\s+(.+)$/i);
+  if (by && norm(channel).includes(norm(by[2]))) { title = by[1].trim(); artist = by[2].trim(); }
   return { title: title || rawTitle, artist: artist || rawChannel };
 }
 

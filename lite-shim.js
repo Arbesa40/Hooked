@@ -27,6 +27,8 @@
   }
 
   const cache = new Map();
+  // Straight from the page: LRCLIB allows cross-origin requests
+  const getLrclib = hookedLrclibGetter({ 'Lrclib-Client': 'hooked-lite (https://github.com/Arbesa40/Hooked)' });
 
   window.__hookedLite = {
     lite: true,
@@ -56,6 +58,7 @@
       cache.set(videoId, result);
       return result;
     },
+    lyrics: q => hookedLyrics(q, getLrclib),
     styles(shadow, ready) {
       const style = document.createElement('style');
       style.textContent = HOOKED_UI_CSS;

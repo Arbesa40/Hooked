@@ -13,6 +13,7 @@ function buildUI() {
   document.documentElement.appendChild(host);
   app = $('.app');
   bindUI();
+  bindLyrics();
 }
 
 async function boot() {

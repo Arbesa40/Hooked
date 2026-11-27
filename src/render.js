@@ -72,6 +72,7 @@ function renderToggles() {
   app.dataset.repeat = S.repeat;
   app.classList.toggle('panel-open', S.panelOpen);
   app.dataset.panel = S.panel;
+  if (lyricsOpen()) loadLyrics();
 }
 
 function renderVolume() {
