@@ -186,7 +186,7 @@ async function refreshTrack(force = false) {
 function setTrack(t, force) {
   const same = S.track?.videoId === t.videoId;
   if (same && !force) return;
-  S.track = { ...t, ...parseTitle(t.title, t.channel) };
+  S.track = { ...t, rawTitle: t.title, ...parseTitle(t.title, t.channel) };
   advancedFor = null;
   if (!same) {
     if (goingBack) goingBack = false;

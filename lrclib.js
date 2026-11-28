@@ -11,6 +11,20 @@ const hookedLyricsArtist = a => a.split(/\s*,\s*|\s+&\s+|\s+x\s+|\s+(?:feat|ft)\
 const hookedChannel = c => c.replace(/\s*-\s*Topic$/i, '').replace(/\s*(?:VEVO|official|music|tv)$/gi, '').trim();
 // Names after "feat." in a title: "Song (feat. A & B)" → ['A', 'B']
 const hookedFeatNames = t => (t.match(/(?:feat|ft)\.?\s+([^)\]]+)/i)?.[1] || '').split(/\s*,\s*|\s+&\s+|\s+and\s+/i).map(x => x.trim()).filter(Boolean);
+// A track name reduced to the song itself: tags, "feat." and artist names removed.
+// "LOCATION 58 - BURUKLYN BOYZ ( Dir By AllDayAmar )" → "location 58"
+function hookedCanon(name, artists) {
+  let x = ` ${hookedNorm(hookedNoTags(hookedNoFeat(name)))} `;
+  for (const a of artists) { const n = hookedNorm(a); if (n) x = x.split(` ${n} `).join(' '); }
+  return x.trim() || hookedNorm(name);
+}
+// Same song: equal once reduced, or one contains the other as whole words and is most of it
+function hookedSameTrack(a, b, artists) {
+  a = hookedCanon(a, artists); b = hookedCanon(b, artists);
+  if (a === b) return true;
+  const [s, l] = a.length < b.length ? [a, b] : [b, a];
+  return s.length >= 3 && ` ${l} `.includes(` ${s} `) && s.length / l.length >= 0.6;
+}
 const hookedUniq = list => [...new Map(list.filter(x => hookedNorm(x).length >= 2).map(x => [hookedNorm(x), x])).values()];
 
 // GET helper: JSON on 200, null on 404, throws { status } otherwise.
@@ -39,7 +53,7 @@ const hookedLyricsResult = (r, loose = false, guess = false) => ({
 });
 
 // Best lyrics for a track, or null. Prefers synced lyrics with a matching duration.
-async function hookedFindLyrics({ artist = '', title = '', channel = '', duration = 0 }, getJson) {
+async function hookedFindLyrics({ artist = '', title = '', rawTitle = '', channel = '', duration = 0 }, getJson) {
   const d = Math.round(duration) || 0;
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
   const main = hookedLyricsArtist(artist), plain = hookedNoTags(hookedNoFeat(title));
@@ -48,8 +62,9 @@ async function hookedFindLyrics({ artist = '', title = '', channel = '', duratio
   let fallback = null, loose = null;
   const exactTitle = new Map();
 
-  // 1. Exact match (LRCLIB allows ±2s on duration)
-  const pairs = hookedUniq([`${artist}\n${title}`, `${main}\n${hookedNoFeat(title)}`, `${main}\n${plain}`]).map(p => p.split('\n'));
+  // 1. Exact match (LRCLIB allows ±2s on duration). Many entries are stored under the
+  //    video's own title, so try that first
+  const pairs = hookedUniq([rawTitle && `${hookedChannel(channel) || artist}\n${rawTitle}`, `${artist}\n${title}`, `${main}\n${hookedNoFeat(title)}`, `${main}\n${plain}`]).map(p => p.split('\n'));
   for (const [a, t] of pairs) {
     const r = await getJson(`/get?${qs({ artist_name: a, track_name: t, duration: d })}`);
     if (!hookedHasLyrics(r)) continue;
@@ -62,9 +77,10 @@ async function hookedFindLyrics({ artist = '', title = '', channel = '', duratio
   const rank = (x, y) => (!!y.syncedLyrics - !!x.syncedLyrics) || off(x) - off(y);
   const queries = hookedUniq([qs({ track_name: plain, artist_name: main }), qs({ track_name: plain }), qs({ q: `${main} ${plain}` })]);
   for (const query of queries) {
-    const list = ((await getJson(`/search?${query}`)) || []).filter(r => hookedHasLyrics(r) && hookedSameName(r.trackName, plain));
+    const names = r => [...artists, r.artistName];
+    const list = ((await getJson(`/search?${query}`)) || []).filter(r => hookedHasLyrics(r) && hookedSameTrack(r.trackName, plain, names(r)));
     const byArtist = r => artists.some(a => hookedSameName(r.artistName, a));
-    const exact = r => hookedNorm(r.trackName) === hookedNorm(plain);
+    const exact = r => hookedCanon(r.trackName, names(r)) === hookedCanon(plain, names(r));
     list.filter(exact).forEach(r => exactTitle.set(r.id, r));
     const good = list.filter(r => byArtist(r) && off(r) <= 4).sort(rank);
     if (good[0]?.syncedLyrics) return hookedLyricsResult(good[0]);

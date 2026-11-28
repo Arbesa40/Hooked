@@ -34,13 +34,16 @@ function parseTitle(rawTitle = '', rawChannel = '') {
   let title = rawTitle.trim(), artist = channel;
   const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
   if (m) { artist = m[1].trim(); title = m[2].trim(); }
-  title = title
-    .replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v)\b[^)\]]*[)\]]/gi, '')
+  const clean = s => s
+    .replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v|dir|directed)\b[^)\]]*[)\]]/gi, '')
     .replace(/\s*\|.*$/, '')
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .trim();
-  // "Title by Artist" when the artist part matches the channel: "Wamlambez by Sailors 254"
+  title = clean(title);
   const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // "Title - Artist" when the second part is the channel: "LOCATION 58 - BURUKLYN BOYZ"
+  if (m && norm(channel) && norm(title) === norm(channel) && norm(artist) !== norm(channel)) [title, artist] = [clean(artist), title];
+  // "Title by Artist" when the artist part matches the channel: "Wamlambez by Sailors 254"
   const by = !m && title.match(/^(.+?)\s+by\s+(.+)$/i);
   if (by && norm(channel).includes(norm(by[2]))) { title = by[1].trim(); artist = by[2].trim(); }
   return { title: title || rawTitle, artist: artist || rawChannel };

@@ -3,8 +3,8 @@
 
 // state: idle | loading | synced | plain | instrumental | none | live | error
 const LY = { id: null, state: 'idle', lines: null, active: -1, offset: 0, loose: false, seq: 0, raf: 0, userScroll: 0, error: '' };
-// Bump LYRICS_VER when matching improves, so cached misses are retried
-const LYRICS_KEEP = 80, LYRICS_MISS_TTL = 3 * 864e5, LYRICS_VER = 3;
+// Bump LYRICS_VER when matching improves, so cached results are looked up again
+const LYRICS_KEEP = 80, LYRICS_MISS_TTL = 3 * 864e5, LYRICS_VER = 4;
 let lyricsCache = null, lyricsSaveTimer;
 
 const lyricsOpen = () => S.enabled && !S.peek && S.panelOpen && S.panel === 'lyrics';
@@ -55,10 +55,10 @@ async function loadLyrics(force = false) {
 
   const cache = await getLyricsCache();
   let hit = cache[id];
-  if (force || !hit || (!hit.r && (hit.v !== LYRICS_VER || Date.now() - hit.at > LYRICS_MISS_TTL))) {
+  if (force || !hit || hit.v !== LYRICS_VER || (!hit.r && Date.now() - hit.at > LYRICS_MISS_TTL)) {
     let res;
     const duration = t.lengthSeconds || (isFinite(video()?.duration) ? video().duration : 0);
-    try { res = await ENV.lyrics({ artist: t.artist, title: t.title, channel: t.channel, duration }); } catch { res = { error: 'offline' }; }
+    try { res = await ENV.lyrics({ artist: t.artist, title: t.title, rawTitle: t.rawTitle, channel: t.channel, duration }); } catch { res = { error: 'offline' }; }
     if (seq !== LY.seq) return;
     if (res?.error) { LY.error = res.error; return renderLyrics('error'); }
     hit = cache[id] = { at: Date.now(), v: LYRICS_VER, r: res || null, off: hit?.off || 0 };

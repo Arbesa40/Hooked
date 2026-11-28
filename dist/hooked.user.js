@@ -58,6 +58,20 @@ const hookedLyricsArtist = a => a.split(/\s*,\s*|\s+&\s+|\s+x\s+|\s+(?:feat|ft)\
 const hookedChannel = c => c.replace(/\s*-\s*Topic$/i, '').replace(/\s*(?:VEVO|official|music|tv)$/gi, '').trim();
 // Names after "feat." in a title: "Song (feat. A & B)" → ['A', 'B']
 const hookedFeatNames = t => (t.match(/(?:feat|ft)\.?\s+([^)\]]+)/i)?.[1] || '').split(/\s*,\s*|\s+&\s+|\s+and\s+/i).map(x => x.trim()).filter(Boolean);
+// A track name reduced to the song itself: tags, "feat." and artist names removed.
+// "LOCATION 58 - BURUKLYN BOYZ ( Dir By AllDayAmar )" → "location 58"
+function hookedCanon(name, artists) {
+  let x = ` ${hookedNorm(hookedNoTags(hookedNoFeat(name)))} `;
+  for (const a of artists) { const n = hookedNorm(a); if (n) x = x.split(` ${n} `).join(' '); }
+  return x.trim() || hookedNorm(name);
+}
+// Same song: equal once reduced, or one contains the other as whole words and is most of it
+function hookedSameTrack(a, b, artists) {
+  a = hookedCanon(a, artists); b = hookedCanon(b, artists);
+  if (a === b) return true;
+  const [s, l] = a.length < b.length ? [a, b] : [b, a];
+  return s.length >= 3 && ` ${l} `.includes(` ${s} `) && s.length / l.length >= 0.6;
+}
 const hookedUniq = list => [...new Map(list.filter(x => hookedNorm(x).length >= 2).map(x => [hookedNorm(x), x])).values()];
 
 // GET helper: JSON on 200, null on 404, throws { status } otherwise.
@@ -86,7 +100,7 @@ const hookedLyricsResult = (r, loose = false, guess = false) => ({
 });
 
 // Best lyrics for a track, or null. Prefers synced lyrics with a matching duration.
-async function hookedFindLyrics({ artist = '', title = '', channel = '', duration = 0 }, getJson) {
+async function hookedFindLyrics({ artist = '', title = '', rawTitle = '', channel = '', duration = 0 }, getJson) {
   const d = Math.round(duration) || 0;
   const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
   const main = hookedLyricsArtist(artist), plain = hookedNoTags(hookedNoFeat(title));
@@ -95,8 +109,9 @@ async function hookedFindLyrics({ artist = '', title = '', channel = '', duratio
   let fallback = null, loose = null;
   const exactTitle = new Map();
 
-  // 1. Exact match (LRCLIB allows ±2s on duration)
-  const pairs = hookedUniq([`${artist}\n${title}`, `${main}\n${hookedNoFeat(title)}`, `${main}\n${plain}`]).map(p => p.split('\n'));
+  // 1. Exact match (LRCLIB allows ±2s on duration). Many entries are stored under the
+  //    video's own title, so try that first
+  const pairs = hookedUniq([rawTitle && `${hookedChannel(channel) || artist}\n${rawTitle}`, `${artist}\n${title}`, `${main}\n${hookedNoFeat(title)}`, `${main}\n${plain}`]).map(p => p.split('\n'));
   for (const [a, t] of pairs) {
     const r = await getJson(`/get?${qs({ artist_name: a, track_name: t, duration: d })}`);
     if (!hookedHasLyrics(r)) continue;
@@ -109,9 +124,10 @@ async function hookedFindLyrics({ artist = '', title = '', channel = '', duratio
   const rank = (x, y) => (!!y.syncedLyrics - !!x.syncedLyrics) || off(x) - off(y);
   const queries = hookedUniq([qs({ track_name: plain, artist_name: main }), qs({ track_name: plain }), qs({ q: `${main} ${plain}` })]);
   for (const query of queries) {
-    const list = ((await getJson(`/search?${query}`)) || []).filter(r => hookedHasLyrics(r) && hookedSameName(r.trackName, plain));
+    const names = r => [...artists, r.artistName];
+    const list = ((await getJson(`/search?${query}`)) || []).filter(r => hookedHasLyrics(r) && hookedSameTrack(r.trackName, plain, names(r)));
     const byArtist = r => artists.some(a => hookedSameName(r.artistName, a));
-    const exact = r => hookedNorm(r.trackName) === hookedNorm(plain);
+    const exact = r => hookedCanon(r.trackName, names(r)) === hookedCanon(plain, names(r));
     list.filter(exact).forEach(r => exactTitle.set(r.id, r));
     const good = list.filter(r => byArtist(r) && off(r) <= 4).sort(rank);
     if (good[0]?.syncedLyrics) return hookedLyricsResult(good[0]);
@@ -533,7 +549,7 @@ const ENV = window.__hookedLite || {
   set: (values, area = 'sync') => chrome.storage[area].set(values),
   onChange: fn => chrome.storage.onChanged.addListener((changes, area) => { if (area === 'sync') fn(changes); }),
   art: videoId => chrome.runtime.sendMessage({ type: 'art', videoId }),
-  lyrics: ({ artist, title, channel, duration }) => chrome.runtime.sendMessage({ type: 'lyrics', artist, title, channel, duration }),
+  lyrics: ({ artist, title, rawTitle, channel, duration }) => chrome.runtime.sendMessage({ type: 'lyrics', artist, title, rawTitle, channel, duration }),
   styles(shadow, ready) {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
@@ -585,13 +601,16 @@ function parseTitle(rawTitle = '', rawChannel = '') {
   let title = rawTitle.trim(), artist = channel;
   const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
   if (m) { artist = m[1].trim(); title = m[2].trim(); }
-  title = title
-    .replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v)\b[^)\]]*[)\]]/gi, '')
+  const clean = s => s
+    .replace(/\s*[([][^)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m\/v|dir|directed)\b[^)\]]*[)\]]/gi, '')
     .replace(/\s*\|.*$/, '')
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .trim();
-  // "Title by Artist" when the artist part matches the channel: "Wamlambez by Sailors 254"
+  title = clean(title);
   const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // "Title - Artist" when the second part is the channel: "LOCATION 58 - BURUKLYN BOYZ"
+  if (m && norm(channel) && norm(title) === norm(channel) && norm(artist) !== norm(channel)) [title, artist] = [clean(artist), title];
+  // "Title by Artist" when the artist part matches the channel: "Wamlambez by Sailors 254"
   const by = !m && title.match(/^(.+?)\s+by\s+(.+)$/i);
   if (by && norm(channel).includes(norm(by[2]))) { title = by[1].trim(); artist = by[2].trim(); }
   return { title: title || rawTitle, artist: artist || rawChannel };
@@ -1034,8 +1053,8 @@ async function openPlaylist(it) {
 
 // state: idle | loading | synced | plain | instrumental | none | live | error
 const LY = { id: null, state: 'idle', lines: null, active: -1, offset: 0, loose: false, seq: 0, raf: 0, userScroll: 0, error: '' };
-// Bump LYRICS_VER when matching improves, so cached misses are retried
-const LYRICS_KEEP = 80, LYRICS_MISS_TTL = 3 * 864e5, LYRICS_VER = 3;
+// Bump LYRICS_VER when matching improves, so cached results are looked up again
+const LYRICS_KEEP = 80, LYRICS_MISS_TTL = 3 * 864e5, LYRICS_VER = 4;
 let lyricsCache = null, lyricsSaveTimer;
 
 const lyricsOpen = () => S.enabled && !S.peek && S.panelOpen && S.panel === 'lyrics';
@@ -1086,10 +1105,10 @@ async function loadLyrics(force = false) {
 
   const cache = await getLyricsCache();
   let hit = cache[id];
-  if (force || !hit || (!hit.r && (hit.v !== LYRICS_VER || Date.now() - hit.at > LYRICS_MISS_TTL))) {
+  if (force || !hit || hit.v !== LYRICS_VER || (!hit.r && Date.now() - hit.at > LYRICS_MISS_TTL)) {
     let res;
     const duration = t.lengthSeconds || (isFinite(video()?.duration) ? video().duration : 0);
-    try { res = await ENV.lyrics({ artist: t.artist, title: t.title, channel: t.channel, duration }); } catch { res = { error: 'offline' }; }
+    try { res = await ENV.lyrics({ artist: t.artist, title: t.title, rawTitle: t.rawTitle, channel: t.channel, duration }); } catch { res = { error: 'offline' }; }
     if (seq !== LY.seq) return;
     if (res?.error) { LY.error = res.error; return renderLyrics('error'); }
     hit = cache[id] = { at: Date.now(), v: LYRICS_VER, r: res || null, off: hit?.off || 0 };
@@ -1398,7 +1417,7 @@ async function refreshTrack(force = false) {
 function setTrack(t, force) {
   const same = S.track?.videoId === t.videoId;
   if (same && !force) return;
-  S.track = { ...t, ...parseTitle(t.title, t.channel) };
+  S.track = { ...t, rawTitle: t.title, ...parseTitle(t.title, t.channel) };
   advancedFor = null;
   if (!same) {
     if (goingBack) goingBack = false;

@@ -46,7 +46,7 @@ const lyricsCache = new Map();
 const getLrclib = hookedLrclibGetter({ 'Lrclib-Client': `hooked/${chrome.runtime.getManifest().version} (https://github.com/Arbesa40/Hooked)` });
 
 async function getLyrics(q) {
-  const key = `${q.artist}\n${q.title}\n${q.channel}\n${Math.round(q.duration)}`;
+  const key = `${q.artist}\n${q.title}\n${q.rawTitle}\n${q.channel}\n${Math.round(q.duration)}`;
   if (lyricsCache.has(key)) return lyricsCache.get(key);
   const result = await hookedLyrics(q, getLrclib);
   if (!result?.error) {
@@ -58,7 +58,7 @@ async function getLyrics(q) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type !== 'lyrics' || typeof msg.title !== 'string' || typeof msg.artist !== 'string') return;
-  const q = { artist: msg.artist.slice(0, 200), title: msg.title.slice(0, 200), channel: String(msg.channel || '').slice(0, 200), duration: Math.max(0, Math.min(36000, Number(msg.duration) || 0)) };
+  const q = { artist: msg.artist.slice(0, 200), title: msg.title.slice(0, 200), channel: String(msg.channel || '').slice(0, 200), rawTitle: String(msg.rawTitle || '').slice(0, 300), duration: Math.max(0, Math.min(36000, Number(msg.duration) || 0)) };
   getLyrics(q).then(reply, () => reply({ error: 'offline' }));
   return true;
 });
