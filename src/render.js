@@ -5,7 +5,14 @@ const EQ = '<span class="eq"><i></i><i></i><i></i></span>';
 const skeleton = () => `<div class="skel">${'<i></i>'.repeat(6)}</div>`;
 const empty = (msg, extra = '') => `<div class="empty"><b>${esc(msg)}</b>${extra}</div>`;
 
-function rows(key, items, numbered = true) {
+// Button inside a row: add to queue, remove from queue, or none
+const ROW_ACTS = {
+  add: `<span class="row-act" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}</span>`,
+  remove: `<span class="row-act" role="button" data-act="rmq" title="Remove from queue" aria-label="Remove from queue">${IC.close}</span>`,
+  none: '<span></span>'
+};
+
+function rows(key, items, numbered = true, act = 'add') {
   S.lists[key] = items;
   if (!items.length) return empty('Nothing here yet.');
   return items.map((it, i) => {
@@ -14,6 +21,7 @@ function rows(key, items, numbered = true) {
       ${numbered ? `<span class="row-n"><span class="num">${i + 1}</span>${EQ}</span>` : ''}
       <img class="row-art" loading="lazy" alt="" src="${thumb(esc(it.videoId))}">
       <span class="row-text"><span class="row-title">${esc(p.title)}</span><span class="row-artist">${esc(p.artist)}</span></span>
+      ${ROW_ACTS[act]}
       <span class="row-dur">${esc(pad(it.duration))}</span>
     </button>`;
   }).join('');
@@ -27,6 +35,7 @@ function covers(key, items) {
       <img loading="lazy" alt="" src="${thumb(esc(it.videoId), 'hqdefault')}">
       <span class="cover-cap"><b>${esc(p.title)}</b><span>${esc(p.artist)}</span></span>
       <span class="cover-play">${IC.play}</span>
+      <span class="cover-add" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}</span>
     </button>`;
   }).join('');
 }
@@ -58,11 +67,17 @@ function renderTrack() {
 
 function renderQueue() {
   const t = S.track;
-  $('.q-now').innerHTML = html(t ? rows('qnow', [{ videoId: t.videoId, title: t.title, channel: t.channel, duration: fmt(t.lengthSeconds) }], false) : empty('Nothing playing'));
+  $('.q-now').innerHTML = html(t ? rows('qnow', [{ videoId: t.videoId, title: t.title, channel: t.channel, duration: fmt(t.lengthSeconds) }], false, 'none') : empty('Nothing playing'));
+  // Your queue, then the playlist you'll go back to, or YouTube's suggestions
+  const mine = S.upNext.length;
+  $('.q-mine').hidden = !mine;
+  $('.q-mine-n').textContent = mine ? `${mine} song${mine > 1 ? 's' : ''}` : '';
+  $('.q-mine-list').innerHTML = html(mine ? rows('myq', S.upNext, false, 'remove') : '');
   const i = currentIndex();
-  const upcoming = S.inPlaylist && i >= 0 ? S.queue.slice(i + 1) : S.queue;
-  $('.q-title').textContent = S.inPlaylist ? `Next from: ${S.queueTitle}` : 'Up next';
+  const upcoming = S.resume ? S.resume.items : S.inPlaylist && i >= 0 ? S.queue.slice(i + 1) : S.queue;
+  $('.q-title').textContent = S.resume ? `Then back to: ${S.resume.title}` : S.inPlaylist ? `Next from: ${S.queueTitle}` : 'Up next';
   $('.q-list').innerHTML = html(rows('queue', upcoming, false));
+  $$('[data-act="queue"]').forEach(b => { b.dataset.count = mine || ''; });
   $$('.js-src').forEach(e => { e.textContent = t && S.inPlaylist ? ` · ${S.queueTitle}` : ''; });
   markCurrent();
 }

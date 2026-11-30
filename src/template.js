@@ -91,6 +91,10 @@ const TEMPLATE = `
   </header>
   <div class="panel-body pb-queue">
     <p class="plabel">Now playing</p><div class="tracks q-now"></div>
+    <div class="q-mine" hidden>
+      <div class="plabel q-mine-head"><span>Next in queue <small class="q-mine-n"></small></span><button class="q-clear" data-act="clearq">Clear</button></div>
+      <div class="tracks q-mine-list"></div>
+    </div>
     <p class="plabel q-title">Up next</p><div class="tracks q-list"></div>
   </div>
   <div class="panel-body pb-lyrics">
@@ -119,7 +123,7 @@ const TEMPLATE = `
   ${navBtn('home', IC.home, 'Home')}${navBtn('search', IC.search, 'Search')}${navBtn('library', IC.library, 'Library')}${navBtn('now', IC.disc, 'Playing')}
 </nav>
 
-<div class="toast" role="status"><span class="toast-msg"></span><button class="toast-btn" data-act="toast"></button></div>
+<div class="toast" role="status"><img class="toast-art" alt=""><span class="toast-text"><b class="toast-title"></b><span class="toast-msg"></span></span><button class="toast-btn" data-act="toast"></button></div>
 </div>
 <button class="fab" data-act="enable" title="Turn on hooked music mode"><span class="fab-mark">${MARK}</span><span>hooked</span></button>
 <div class="peekbar"><span>You're viewing YouTube</span><button class="pill accent" data-act="unpeek">Back to hooked</button></div>`;

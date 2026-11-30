@@ -1,10 +1,12 @@
 // hooked: playback, track sync and media session
 'use strict';
 
-function play(it) {
+// keepResume: playing from your queue, so keep the playlist to come back to
+function play(it, { keepResume = false } = {}) {
   if (!it) return;
   if (it.type === 'playlist') return openPlaylist(it);
   if (it.videoId === S.track?.videoId) return togglePlay();
+  if (!keepResume && S.resume) { S.resume = null; saveQueue(); }
   let url = `/watch?v=${encodeURIComponent(it.videoId)}`;
   if (it.playlistId) url += `&list=${encodeURIComponent(it.playlistId)}`;
   if (Number.isInteger(it.index)) url += `&index=${it.index + 1}`;
@@ -105,6 +107,9 @@ function randomFromQueue() {
 
 function next() {
   if (S.ad) return toast('Ad playing, it will finish on its own');
+  // Your queue comes first, then the playlist it interrupted
+  if (S.upNext.length) return playQueued(0);
+  if (S.resume) return play(S.resume.items[0]);
   if (S.shuffle && S.queue.length) return play(randomFromQueue());
   if (S.inPlaylist) {
     const i = currentIndex();
@@ -133,6 +138,12 @@ function prev() {
 // Handle shuffle and repeat-all before YouTube's autoplay kicks in
 function maybeAdvance(t, d) {
   if (!S.track || S.ad || S.repeat === 'one' || !isFinite(d) || d - t > 0.6 || advancedFor === S.track.videoId) return;
+  // Your queue: step in before YouTube autoplays its own pick
+  if (S.upNext.length || S.resume) {
+    advancedFor = S.track.videoId;
+    video()?.pause();
+    return next();
+  }
   let target = null;
   if (S.shuffle && S.queue.length) target = randomFromQueue();
   else if (S.repeat === 'all' && S.inPlaylist && currentIndex() === S.queue.length - 1) target = S.queue[0];
@@ -140,6 +151,53 @@ function maybeAdvance(t, d) {
   advancedFor = S.track.videoId;
   video()?.pause();
   play(target);
+}
+
+// your queue
+const saveQueue = () => { try { ENV.set({ upNext: S.upNext, resume: S.resume }, 'local'); } catch {} };
+const qid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function addToQueue(it) {
+  if (!it?.videoId) return;
+  const item = { videoId: it.videoId, title: it.title, channel: it.channel, duration: it.duration || '', qid: qid() };
+  S.upNext = [...S.upNext, item];
+  saveQueue();
+  renderQueue();
+  toast('Added to queue', { label: 'Undo', fn: () => removeFromQueue(item.qid) }, { title: parseTitle(it.title, it.channel).title, art: thumb(it.videoId) });
+}
+
+function removeFromQueue(id) {
+  S.upNext = S.upNext.filter(q => q.qid !== id);
+  saveQueue();
+  renderQueue();
+}
+
+function clearQueue() {
+  S.upNext = [];
+  saveQueue();
+  renderQueue();
+  toast('Queue cleared');
+}
+
+// Play song i of your queue. Leaving a playlist? Remember the rest of it to come back to.
+function playQueued(i) {
+  const it = S.upNext[i];
+  if (!it) return;
+  S.upNext = S.upNext.filter((_, n) => n !== i);
+  if (!S.resume && S.inPlaylist) {
+    const at = currentIndex();
+    const rest = at >= 0 ? S.queue.slice(at + 1, at + 101) : [];
+    if (rest.length) S.resume = { title: S.queueTitle, items: rest };
+  }
+  saveQueue();
+  renderQueue();
+  // Queued the song that's already playing: start it again
+  if (it.videoId === S.track?.videoId) {
+    const v = video();
+    if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+    return;
+  }
+  play(it, { keepResume: true });
 }
 
 function seekBy(sec) {

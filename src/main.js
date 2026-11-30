@@ -22,7 +22,10 @@ async function boot() {
   let saved = DEFAULTS;
   try {
     saved = await ENV.get(DEFAULTS);
-    S.recent = (await ENV.get({ recent: [] }, 'local')).recent;
+    const local = await ENV.get({ recent: [], upNext: [], resume: null }, 'local');
+    S.recent = local.recent || [];
+    S.upNext = Array.isArray(local.upNext) ? local.upNext.filter(q => q?.videoId && q.qid) : [];
+    S.resume = local.resume?.items?.length ? local.resume : null;
   } catch {}
   Object.assign(S, saved);
   document.documentElement.classList.toggle('hooked-on', S.enabled);
@@ -33,6 +36,7 @@ async function boot() {
   renderAds();
   renderToggles();
   renderVolume();
+  renderQueue();
   setEnabled(S.enabled);
 
   // youtube.com/#hooked turns music mode on

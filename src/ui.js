@@ -34,9 +34,14 @@ function save(patch) {
 }
 
 let toastTimer, toastFn = null;
-function toast(msg, action) {
+// extra: { title, art } shows a song's cover and name above the message
+function toast(msg, action, extra = {}) {
   if (!root) return;
   $('.toast-msg').textContent = msg;
+  $('.toast-title').textContent = extra.title || '';
+  const art = $('.toast-art');
+  if (extra.art) art.src = extra.art;
+  $('.toast').classList.toggle('has-art', !!extra.art);
   $('.toast-btn').textContent = action?.label || '';
   toastFn = action?.fn || null;
   const el = $('.toast');
@@ -69,6 +74,7 @@ const ACTIONS = {
     setVolume(silent ? S.volume || 50 : S.volume, !silent);
   },
   queue: () => togglePanel('queue'),
+  clearq: clearQueue,
   lyrics: () => togglePanel('lyrics'),
   closepanel: () => { S.panelOpen = false; renderToggles(); },
   'lyrics-retry': () => loadLyrics(true),
@@ -97,10 +103,15 @@ function onClick(e) {
   if (!e.target.closest('.menu, [data-act="menu"]') || (el?.closest('.menu') && !/-toggle$/.test(el.dataset.act || ''))) app.classList.remove('menu-open');
   if (!el) return;
   const d = el.dataset;
+  if (d.act === 'addq' || d.act === 'rmq') {
+    const row = el.closest('[data-list]');
+    const it = row && S.lists[row.dataset.list]?.[+row.dataset.i];
+    return d.act === 'addq' ? addToQueue(it) : removeFromQueue(it?.qid);
+  }
   if (d.act) return ACTIONS[d.act]?.();
   if (d.nav) return go(d.nav);
   if (d.lyt !== undefined) return seekLyric(+d.lyt);
-  if (d.i !== undefined) return play(S.lists[d.list]?.[+d.i]);
+  if (d.i !== undefined) return d.list === 'myq' ? playQueued(+d.i) : play(S.lists[d.list]?.[+d.i]);
   if (d.genre) { S.genre = d.genre; if (d.genre === 'For you') delete S.cache['For you']; return loadHome(); }
   if (d.tile) { $('.search-input').value = d.tile; return doSearch(d.tile); }
   if (d.tab) {

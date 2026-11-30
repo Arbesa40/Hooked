@@ -13,6 +13,7 @@ hooked hides the YouTube page and puts a music interface on top. Playback still 
 - **Now playing** with large cover art, a spinning record and a background tinted to the cover's colour
 - **Clean titles**: "Artist - Title (Official Video)" becomes a proper title and artist
 - **Player bar** with shuffle, repeat (all / one), seek, volume and a queue panel
+- **Your own queue**: add any song with the queue button, and it plays before YouTube's suggestions. Queue songs mid-playlist and hooked returns to the playlist afterwards
 - **Home, Search and Library** views powered by YouTube's own data, including your playlists and liked videos
 - **Recent** tracks you've played
 - **Lyrics** from [LRCLIB](https://lrclib.net): synced lines that follow the song (click one to jump there), with plain lyrics as a fallback

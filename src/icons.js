@@ -13,6 +13,7 @@ const IC = {
   shuffle: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
   repeat: svg(REPEAT, 'i-rep'),
   repeatOne: svg(REPEAT + '<path d="M11 10h1.5v5"/>', 'i-rep1'),
+  addQueue: svg('<path d="M3 6h13M3 12h13M3 18h8M18 14v7M14.5 17.5h7"/>'),
   queue: svg(`<path d="M3 6h14M3 12h10M3 18h8"/><path ${F} d="M16 14.2v6.6a.6.6 0 0 0 .92.5l5-3.3a.6.6 0 0 0 0-1l-5-3.3a.6.6 0 0 0-.92.5z"/>`),
   mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
   volHigh: svg(SPEAKER + '<path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/>', 'i-vhigh'),
