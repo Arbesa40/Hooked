@@ -34,11 +34,15 @@ hooked hides the YouTube page and puts a music interface on top. Playback still 
 
 ### Android (Brave Nightly)
 
-1. Copy the whole `hooked` folder to your phone, including `src/`.
-2. In Brave Nightly, enable the extensions flag in `brave://flags` and relaunch.
-3. Open `brave://extensions`, turn on **Developer mode**, tap **Load unpacked** and pick the `hooked` folder.
+You need Brave Nightly **1.102.25 or newer**. The Play Store build may be older; if so, install `Bravearm64Universal.apk` from [Brave's GitHub releases](https://github.com/brave/brave-browser/releases).
 
-After updating the code, copy the folder over again and tap reload on hooked in `brave://extensions`.
+1. Open `brave://flags/#brave-android-extensions`, set it to **Enabled** and restart Brave.
+2. On your phone, open this repo on GitHub and tap **Code → Download ZIP**, then unzip it.
+3. Open `brave://extensions`, turn on **Developer mode**, tap **Load unpacked** and pick the unzipped folder (the one with `manifest.json` directly inside).
+
+GitHub's ZIP leaves out the `.git` history, so it loads quickly. Don't copy your local clone to the phone: its hidden `.git` folder makes loading slow. To update, remove hooked in `brave://extensions`, download the ZIP again and load the new folder.
+
+Extensions on Android are still experimental in Brave. If Brave crashes when you open YouTube from a home-screen shortcut, open it in a normal tab instead.
 
 **Alternative: custom scriptlet.** If your Brave build has no extension support, `dist/hooked.user.js` is the whole app in one file. Add it under **Settings → Shields & privacy → Content filtering → Developer mode** as a custom scriptlet named `hooked.js`, then add the filter `youtube.com##+js(user-hooked.js)`.
 
