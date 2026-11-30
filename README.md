@@ -13,7 +13,7 @@ hooked hides the YouTube page and puts a music interface on top. Playback still 
 - **Now playing** with large cover art, a spinning record and a background tinted to the cover's colour
 - **Clean titles**: "Artist - Title (Official Video)" becomes a proper title and artist
 - **Player bar** with shuffle, repeat (all / one), seek, volume and a queue panel
-- **Your own queue**: add any song with the queue button, and it plays before YouTube's suggestions. Queue songs mid-playlist and hooked returns to the playlist afterwards
+- **Your own queue**: add any song with the queue button, or on phones search for one right in the Queue tab, and it plays before YouTube's suggestions. Queue songs mid-playlist and hooked returns to the playlist afterwards
 - **Home, Search and Library** views powered by YouTube's own data, including your playlists and liked videos
 - **Music-only Home**: For you is built from radio mixes of what you've played, and Home hides live streams, Shorts and non-music videos (a Show link brings them back). A Podcasts chip has its own filter. Search, Library and playlists are never filtered
 - **Recent** tracks you've played

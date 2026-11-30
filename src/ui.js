@@ -67,6 +67,8 @@ function navBack() {
 function hookedBack() {
   if (app.classList.contains('menu-open')) { app.classList.remove('menu-open'); return true; }
   if (S.peek) { setPeek(false); return true; }
+  // Searching in the Queue tab: Back clears the search first
+  if (isMobile() && S.panelOpen && S.panel === 'queue' && $('.q-search-input')?.value) { clearQueueSearch(); return true; }
   // Panels cover the screen on phones and tablets: Back closes them
   if (S.panelOpen && innerWidth <= 1100) { S.panelOpen = false; renderToggles(); return true; }
   return navBack();
@@ -144,6 +146,7 @@ const ACTIONS = {
   },
   queue: () => togglePanel('queue'),
   clearq: clearQueue,
+  'qsearch-clear': clearQueueSearch,
   'home-hidden': () => { S.showHidden = !S.showHidden; loadHome(); },
   lyrics: () => togglePanel('lyrics'),
   closepanel: () => { S.panelOpen = false; renderToggles(); },
@@ -176,7 +179,14 @@ function onClick(e) {
   if (d.act === 'addq' || d.act === 'rmq') {
     const row = el.closest('[data-list]');
     const it = row && S.lists[row.dataset.list]?.[+row.dataset.i];
-    return d.act === 'addq' ? addToQueue(it) : removeFromQueue(it?.qid);
+    if (d.act === 'rmq') return removeFromQueue(it?.qid);
+    addToQueue(it);
+    return row?.classList.add('added');
+  }
+  // Queue tab search: tapping a result adds it rather than playing it
+  if (d.list === 'qsearch' && d.i !== undefined) {
+    addToQueue(S.lists.qsearch?.[+d.i]);
+    return el.classList.add('added');
   }
   if (d.act) return ACTIONS[d.act]?.();
   if (d.nav) return go(d.nav);
@@ -210,6 +220,12 @@ function bindUI() {
   $('.vol').addEventListener('input', e => setVolume(+e.target.value, false));
   const input = $('.search-input');
   input.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(input.value), 450); });
+  const qInput = $('.q-search-input');
+  qInput.addEventListener('input', () => {
+    clearTimeout(qSearchTimer);
+    $('.q-search').classList.toggle('has-text', !!qInput.value);
+    qSearchTimer = setTimeout(() => queueSearch(qInput.value), 450);
+  });
 }
 
 function submitSearch(input) {
@@ -234,6 +250,8 @@ function onKey(e) {
     if (host && path.includes(host)) {
       e.stopImmediatePropagation();
       if (e.type === 'keydown' && e.key === 'Enter' && !e.isComposing && target.classList.contains('search-input')) submitSearch(target);
+      if (e.type === 'keydown' && e.key === 'Enter' && !e.isComposing && target.classList.contains('q-search-input')) { clearTimeout(qSearchTimer); queueSearch(target.value); target.blur(); }
+      if (e.type === 'keydown' && e.key === 'Escape' && target.classList.contains('q-search-input')) clearQueueSearch();
     }
     return;
   }

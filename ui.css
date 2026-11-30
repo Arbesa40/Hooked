@@ -554,6 +554,19 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: .5; }
 .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 20px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
 .plabel { margin: 12px 10px 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .panel .row { grid-template-columns: 44px minmax(0, 1fr) 32px auto; gap: 10px; padding: 6px 10px; }
+/* queue tab search: phones only (see the phone section below) */
+.q-search, .q-results { display: none !important; }
+.q-main[hidden] { display: block; }
+.q-search { height: 42px; margin: 6px 4px 6px; padding: 0 6px 0 14px; }
+.q-search > span { width: 18px; height: 18px; }
+.q-search input { font-size: 14px; }
+.q-search input::-webkit-search-cancel-button { display: none; }
+.q-search-clear { flex: none; width: 30px; height: 30px; display: none; place-items: center; border-radius: 50%; color: var(--muted); }
+.q-search-clear svg { width: 16px; height: 16px; }
+.q-search-clear:hover { color: var(--text); background: var(--hover); }
+.q-search.has-text .q-search-clear { display: grid; }
+.q-results .row { cursor: copy; }
+.row-act .i-check, .cover-add .i-check { display: none; }
 .q-mine-head { display: flex; align-items: center; justify-content: space-between; }
 .q-mine-head small { margin-left: 6px; font-weight: 500; }
 .q-clear { padding: 4px 10px; border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 700; }
@@ -812,6 +825,14 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: .5; }
 
   .panel { position: absolute; z-index: 30; inset: 0; width: auto; border-radius: 0; padding-top: env(safe-area-inset-top); }
   .ly-line { font-size: 24px; }
+  /* queue tab search */
+  .q-search { display: flex !important; }
+  .q-results:not([hidden]) { display: block !important; }
+  .q-main[hidden] { display: none; }
+  /* added to the queue: the add button turns into a tick */
+  .row.added .row-act, .cover.added .cover-add { opacity: 1; color: var(--accent); }
+  .row.added .row-act .i-add, .cover.added .cover-add .i-add { display: none; }
+  .row.added .row-act .i-check, .cover.added .cover-add .i-check { display: block; }
   .ly-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .row { grid-template-columns: 22px 44px minmax(0, 1fr) 32px auto; gap: 10px; padding: 8px 6px; }
   .row-art { width: 44px; height: 44px; }

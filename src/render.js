@@ -7,7 +7,7 @@ const empty = (msg, extra = '') => `<div class="empty"><b>${esc(msg)}</b>${extra
 
 // Button inside a row: add to queue, remove from queue, or none
 const ROW_ACTS = {
-  add: `<span class="row-act" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}</span>`,
+  add: `<span class="row-act" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}${IC.check}</span>`,
   remove: `<span class="row-act" role="button" data-act="rmq" title="Remove from queue" aria-label="Remove from queue">${IC.close}</span>`,
   none: '<span></span>'
 };
@@ -35,7 +35,7 @@ function covers(key, items) {
       <img loading="lazy" alt="" src="${thumb(esc(it.videoId), 'hqdefault')}">
       <span class="cover-cap"><b>${esc(p.title)}</b><span>${esc(p.artist)}</span></span>
       <span class="cover-play">${IC.play}</span>
-      <span class="cover-add" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}</span>
+      <span class="cover-add" role="button" data-act="addq" title="Add to queue" aria-label="Add to queue">${IC.addQueue}${IC.check}</span>
     </button>`;
   }).join('');
 }
@@ -242,6 +242,34 @@ async function doSearch(q) {
   body.innerHTML = html((r.videos.length ? `<h3 class="sec">Songs</h3><div class="tracks">${rows('search', r.videos)}</div>` : empty(`No results for “${q}”`))
     + (r.playlists.length ? `<h3 class="sec">Playlists &amp; albums</h3><div class="grid">${cards('search-pl', r.playlists)}</div>` : ''));
   markCurrent();
+}
+
+// Queue tab search: results add to your queue instead of playing
+let qSearchSeq = 0, qSearchTimer;
+async function queueSearch(q) {
+  q = q.trim();
+  const seq = ++qSearchSeq, box = $('.q-results'), main = $('.q-main');
+  $('.q-search').classList.toggle('has-text', !!$('.q-search-input').value);
+  box.hidden = !q;
+  main.hidden = !!q;
+  if (!q) { box.innerHTML = html(''); return; }
+  box.innerHTML = html(skeleton());
+  let r = { videos: [] };
+  try { r = await call('search', q); } catch {}
+  if (seq !== qSearchSeq) return;
+  const queued = new Set(S.upNext.map(x => x.videoId));
+  box.innerHTML = html(r.videos.length
+    ? `<p class="plabel">Tap a song to add it</p><div class="tracks">${rows('qsearch', r.videos, false)}</div>`
+    : empty(`No results for “${q}”`));
+  // Songs already in your queue show a tick
+  $$('.q-results .row').forEach(el => el.classList.toggle('added', queued.has(el.dataset.vid)));
+  markCurrent();
+}
+
+function clearQueueSearch() {
+  clearTimeout(qSearchTimer);
+  $('.q-search-input').value = '';
+  queueSearch('');
 }
 
 async function getPlaylists() {

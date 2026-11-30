@@ -90,12 +90,16 @@ const TEMPLATE = `
     <button class="icon" data-act="closepanel" aria-label="Close">${IC.close}</button>
   </header>
   <div class="panel-body pb-queue">
+    <label class="search q-search"><span>${IC.search}</span><input class="q-search-input" type="search" placeholder="Add songs to your queue" autocomplete="off" spellcheck="false" aria-label="Search for songs to add to your queue"><button class="q-search-clear" data-act="qsearch-clear" title="Clear" aria-label="Clear search">${IC.close}</button></label>
+    <div class="q-results" hidden></div>
+    <div class="q-main">
     <p class="plabel">Now playing</p><div class="tracks q-now"></div>
     <div class="q-mine" hidden>
       <div class="plabel q-mine-head"><span>Next in queue <small class="q-mine-n"></small></span><button class="q-clear" data-act="clearq">Clear</button></div>
       <div class="tracks q-mine-list"></div>
     </div>
     <p class="plabel q-title">Up next</p><div class="tracks q-list"></div>
+    </div>
   </div>
   <div class="panel-body pb-lyrics">
     <div class="lyrics-empty">${IC.lyrics}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>

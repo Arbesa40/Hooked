@@ -13,7 +13,7 @@ const IC = {
   shuffle: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
   repeat: svg(REPEAT, 'i-rep'),
   repeatOne: svg(REPEAT + '<path d="M11 10h1.5v5"/>', 'i-rep1'),
-  addQueue: svg('<path d="M3 6h13M3 12h13M3 18h8M18 14v7M14.5 17.5h7"/>'),
+  addQueue: svg('<path d="M3 6h13M3 12h13M3 18h8M18 14v7M14.5 17.5h7"/>', 'i-add'),
   queue: svg(`<path d="M3 6h14M3 12h10M3 18h8"/><path ${F} d="M16 14.2v6.6a.6.6 0 0 0 .92.5l5-3.3a.6.6 0 0 0 0-1l-5-3.3a.6.6 0 0 0-.92.5z"/>`),
   // notepad with a music note
   lyrics: svg(`<path d="M13 21H4.5A1.5 1.5 0 0 1 3 19.5v-14A1.5 1.5 0 0 1 4.5 4h9A1.5 1.5 0 0 1 15 5.5V11"/><path d="M6 2.5v3M9 2.5v3M12 2.5v3M6 9.5h6M6 13h6M6 16.5h3"/><path d="M19 18.5V8.5c1.6.3 2.8 1.5 2.8 3.2"/><ellipse ${F} cx="16.6" cy="18.7" rx="2.6" ry="2.1" transform="rotate(-20 16.6 18.7)"/>`),
@@ -24,6 +24,7 @@ const IC = {
   search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   library: svg('<path d="M4 3v18M9 3v18M14 4l5.5 16.5"/>'),
   disc: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>'),
+  check: svg('<path d="m5 12.5 4.5 4.5L19 7"/>', 'i-check'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   down: svg('<path d="m6 9 6 6 6-6"/>'),
   heart: svg(`<path ${F} d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.8c0 5.8-7.5 10.4-7.5 10.4z"/>`),
