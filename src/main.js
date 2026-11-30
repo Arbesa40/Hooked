@@ -19,6 +19,10 @@ function buildUI() {
 async function boot() {
   // Registered first thing (content scripts run before YouTube's) so onKey sees keys before YouTube does
   ['keydown', 'keypress', 'keyup'].forEach(t => window.addEventListener(t, onKey, true));
+  // Same for Back, so hooked handles it before YouTube's router
+  window.addEventListener('popstate', onPopState, true);
+  // Refill hooked's Back entries while you tap or type (browsers only accept them then)
+  ['pointerup', 'touchend', 'keydown'].forEach(t => window.addEventListener(t, topUpHistory, true));
   let saved = DEFAULTS;
   try {
     saved = await ENV.get(DEFAULTS);
@@ -48,7 +52,11 @@ async function boot() {
   fromHash();
   window.addEventListener('hashchange', fromHash);
 
-  SEL.navEvents.forEach(ev => document.addEventListener(ev, () => { lastHref = location.href; refreshTrack(); }));
+  SEL.navEvents.forEach(ev => document.addEventListener(ev, () => {
+    lastHref = location.href;
+    if (guardOf(history.state)) guardHref = location.href;
+    refreshTrack();
+  }));
   setInterval(() => {
     if (!S.enabled) return;
     bindVideo();

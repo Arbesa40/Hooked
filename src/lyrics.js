@@ -78,7 +78,7 @@ async function loadLyrics(force = false) {
 }
 
 const lyricsCredit = () => 'Lyrics from <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>';
-const lyricsMsg = (title, text, extra = '') => `<div class="lyrics-empty">${IC.mic}<h3>${title}</h3><p>${text}</p>${extra}</div>`;
+const lyricsMsg = (title, text, extra = '') => `<div class="lyrics-empty">${IC.lyrics}<h3>${title}</h3><p>${text}</p>${extra}</div>`;
 const fmtOffset = o => (o > 0 ? '+' : o < 0 ? '−' : '') + Math.abs(o).toFixed(1) + 's';
 
 function renderLyrics(state, r) {

@@ -15,7 +15,8 @@ const IC = {
   repeatOne: svg(REPEAT + '<path d="M11 10h1.5v5"/>', 'i-rep1'),
   addQueue: svg('<path d="M3 6h13M3 12h13M3 18h8M18 14v7M14.5 17.5h7"/>'),
   queue: svg(`<path d="M3 6h14M3 12h10M3 18h8"/><path ${F} d="M16 14.2v6.6a.6.6 0 0 0 .92.5l5-3.3a.6.6 0 0 0 0-1l-5-3.3a.6.6 0 0 0-.92.5z"/>`),
-  mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
+  // notepad with a music note
+  lyrics: svg(`<path d="M13 21H4.5A1.5 1.5 0 0 1 3 19.5v-14A1.5 1.5 0 0 1 4.5 4h9A1.5 1.5 0 0 1 15 5.5V11"/><path d="M6 2.5v3M9 2.5v3M12 2.5v3M6 9.5h6M6 13h6M6 16.5h3"/><path d="M19 18.5V8.5c1.6.3 2.8 1.5 2.8 3.2"/><ellipse ${F} cx="16.6" cy="18.7" rx="2.6" ry="2.1" transform="rotate(-20 16.6 18.7)"/>`),
   volHigh: svg(SPEAKER + '<path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/>', 'i-vhigh'),
   volLow: svg(SPEAKER + '<path d="M16 8.5a5 5 0 0 1 0 7"/>', 'i-vlow'),
   volMute: svg(SPEAKER + '<path d="m16 9.5 5 5M21 9.5l-5 5"/>', 'i-vmute'),

@@ -6,11 +6,13 @@ function setEnabled(on) {
   document.documentElement.classList.toggle('hooked-on', on);
   if (!host) return;
   host.classList.toggle('on', on);
-  if (!on) return setPeek(false);
+  if (!on) { setPeek(false); return unguardHistory(); }
   bindVideo();
   renderToggles();
   renderVolume();
-  go(isWatch() ? 'now' : 'home');
+  S.viewHist = [];
+  go(isWatch() ? 'now' : 'home', { back: true });
+  guardHistory();
   refreshTrack(true);
   loadSide();
 }
@@ -20,7 +22,74 @@ function setPeek(on, forAd = false) {
   S.peekForAd = on && forAd;
   document.documentElement.classList.toggle('hooked-peek', on);
   host?.classList.toggle('peek', on);
+  if (!on && S.enabled) guardHistory();
   if (!on && lyricsOpen()) loadLyrics();
+}
+
+// Back button
+// hooked keeps a few history entries of its own on top (hookedGuard = 1…GUARDS). Each Back uses
+// one: hooked takes a step back itself and YouTube never sees it, so the music keeps playing.
+// Browsers skip entries a page adds without a tap or key press, so hooked only adds them while
+// you're tapping (see topUpHistory) and never during Back itself.
+const GUARDS = 8;
+let guardHref = '', guardDepth = 0, leaving = false, leaveArmed = 0;
+
+const guardOf = state => typeof state?.hookedGuard === 'number' ? state.hookedGuard : 0;
+
+function topUpHistory() {
+  if (!S.enabled || S.peek || leaving || !navigator.userActivation?.isActive && navigator.userActivation) return;
+  let depth = guardOf(history.state);
+  // Below hooked's entries (YouTube pages while peeking ended, or all used up): start on top
+  if (!depth && guardDepth) guardDepth = 0;
+  const base = history.state && typeof history.state === 'object' ? history.state : {};
+  while (depth < GUARDS) history.pushState({ ...base, hookedGuard: ++depth }, '', location.href);
+  guardDepth = depth;
+  guardHref = location.href;
+}
+
+// Kept for callers: refills when allowed
+const guardHistory = topUpHistory;
+
+// Music mode off: the entry you're on becomes an ordinary one
+function unguardHistory() {
+  if (guardOf(history.state)) history.replaceState({ ...history.state, hookedGuard: false }, '', location.href);
+  guardDepth = 0;
+}
+
+// One step back inside hooked; false when there's nowhere left to go
+function navBack() {
+  const prev = S.viewHist.pop();
+  if (prev) { go(prev, { back: true }); return true; }
+  if (S.view !== 'home') { go('home', { back: true }); return true; }
+  return false;
+}
+
+function hookedBack() {
+  if (app.classList.contains('menu-open')) { app.classList.remove('menu-open'); return true; }
+  if (S.peek) { setPeek(false); return true; }
+  // Panels cover the screen on phones and tablets: Back closes them
+  if (S.panelOpen && innerWidth <= 1100) { S.panelOpen = false; renderToggles(); return true; }
+  return navBack();
+}
+
+function onPopState(e) {
+  if (leaving) { leaving = false; return; }                      // really leaving: let YouTube handle it
+  if (!S.enabled || !guardDepth) return;                          // music mode off, or nothing of hooked's to use
+  const depth = guardOf(history.state);
+  if (depth >= guardDepth) { guardDepth = depth; return; }        // Back while browsing YouTube, or Forward
+  e.stopImmediatePropagation();                                   // YouTube never sees this Back
+  guardDepth = depth;
+  // Lower entries may hold an older song's address: keep the current one
+  if (guardHref && location.href !== guardHref) history.replaceState(history.state, '', guardHref);
+  if (hookedBack()) return;
+  if (Date.now() - leaveArmed < 2500) {
+    // Second Back at Home: step past hooked's entries and the page underneath
+    leaving = true;
+    history.go(-(depth + 1));
+    return;
+  }
+  leaveArmed = Date.now();
+  toast('Press back again to leave hooked');
 }
 
 let saveTimer, pendingSave = {};
@@ -81,7 +150,7 @@ const ACTIONS = {
   'lyrics-retry': () => loadLyrics(true),
   'ly-sooner': () => nudgeLyrics(-0.5),
   'ly-later': () => nudgeLyrics(0.5),
-  back: () => go(S.lastView || 'home'),
+  back: () => { if (!navBack()) go('home'); },
   peek: () => setPeek(true),
   'peek-ad': () => setPeek(true, true),
   unpeek: () => setPeek(false),

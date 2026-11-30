@@ -33,6 +33,30 @@
     } catch {}
   }
 
+  // History: in music mode each song YouTube opens replaces the current history entry rather
+  // than adding one, so the phone's Back button never walks back into old songs (which stops
+  // the music). hooked keeps a few entries of its own on top (state.hookedGuard = 1, 2, …) and
+  // handles Back itself.
+  // [hooked-history-start]
+  {
+    const musicMode = () => { const c = document.documentElement.classList; return c.contains('hooked-on') && !c.contains('hooked-peek'); };
+    // Changes YouTube makes to one of hooked's entries keep it marked as hooked's
+    const keepGuard = state => {
+      const mark = history.state?.hookedGuard;
+      if (!mark) return state;
+      if (state == null) return { hookedGuard: mark };
+      return typeof state === 'object' && !('hookedGuard' in state) ? { ...state, hookedGuard: mark } : state;
+    };
+    const proto = History.prototype, push = proto.pushState, replace = proto.replaceState;
+    proto.pushState = new Proxy(push, {
+      apply: (fn, self, [state, title, url]) => state?.hookedGuard || !musicMode()
+        ? Reflect.apply(fn, self, [state, title, url])
+        : Reflect.apply(replace, self, [keepGuard(state), title, url])
+    });
+    proto.replaceState = new Proxy(replace, { apply: (fn, self, [state, title, url]) => Reflect.apply(fn, self, [keepGuard(state), title, url]) });
+  }
+  // [hooked-history-end]
+
   // ⚠ YouTube: player element and ytcfg keys
   const player = () => document.getElementById('movie_player') || document.querySelector('.html5-video-player');
   // ⚠ YouTube: mini player element

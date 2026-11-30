@@ -125,8 +125,15 @@ function setColor(hex) {
 }
 
 // views
-function go(view) {
-  if (view !== S.view && S.view !== 'now') S.lastView = S.view;
+// Home, Search and Library are top-level, like an app's bottom tabs: Back from Search or Library
+// goes Home. Now playing and playlists open on top, so Back returns to where you were.
+const TAB_ROOTS = ['home', 'search', 'library'];
+
+function go(view, { back = false } = {}) {
+  if (!back && view !== S.view) {
+    S.viewHist = TAB_ROOTS.includes(view) ? (view === 'home' ? [] : ['home'])
+      : [...S.viewHist.filter(v => v !== view && v !== S.view), S.view].slice(-20);
+  }
   S.view = view;
   app.dataset.view = view;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === view));

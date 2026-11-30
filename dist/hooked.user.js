@@ -265,6 +265,30 @@ async function hookedLyrics(query, getJson) {
     } catch {}
   }
 
+  // History: in music mode each song YouTube opens replaces the current history entry rather
+  // than adding one, so the phone's Back button never walks back into old songs (which stops
+  // the music). hooked keeps a few entries of its own on top (state.hookedGuard = 1, 2, …) and
+  // handles Back itself.
+  // [hooked-history-start]
+  {
+    const musicMode = () => { const c = document.documentElement.classList; return c.contains('hooked-on') && !c.contains('hooked-peek'); };
+    // Changes YouTube makes to one of hooked's entries keep it marked as hooked's
+    const keepGuard = state => {
+      const mark = history.state?.hookedGuard;
+      if (!mark) return state;
+      if (state == null) return { hookedGuard: mark };
+      return typeof state === 'object' && !('hookedGuard' in state) ? { ...state, hookedGuard: mark } : state;
+    };
+    const proto = History.prototype, push = proto.pushState, replace = proto.replaceState;
+    proto.pushState = new Proxy(push, {
+      apply: (fn, self, [state, title, url]) => state?.hookedGuard || !musicMode()
+        ? Reflect.apply(fn, self, [state, title, url])
+        : Reflect.apply(replace, self, [keepGuard(state), title, url])
+    });
+    proto.replaceState = new Proxy(replace, { apply: (fn, self, [state, title, url]) => Reflect.apply(fn, self, [keepGuard(state), title, url]) });
+  }
+  // [hooked-history-end]
+
   // ⚠ YouTube: player element and ytcfg keys
   const player = () => document.getElementById('movie_player') || document.querySelector('.html5-video-player');
   // ⚠ YouTube: mini player element
@@ -543,7 +567,7 @@ const ROT = [-4, 3, -2, 5, -3, 2, -5, 4];
 const LIKED = { type: 'playlist', playlistId: 'LL', title: 'Liked videos', count: 'Your likes', liked: true };
 
 const S = {
-  ...DEFAULTS, view: 'home', lastView: 'home', panel: 'queue', panelOpen: innerWidth > 1100,
+  ...DEFAULTS, view: 'home', viewHist: [], panel: 'queue', panelOpen: innerWidth > 1100,
   track: null, queue: [], queueTitle: 'Up next', inPlaylist: false, ad: false, peek: false, peekForAd: false,
   upNext: [], resume: null, showHidden: false,
   recent: [], hist: [], homeTab: 'foryou', genre: 'For you', libTab: 'playlists', lists: {}, cache: {}, loggedIn: null
@@ -732,7 +756,8 @@ const IC = {
   repeatOne: svg(REPEAT + '<path d="M11 10h1.5v5"/>', 'i-rep1'),
   addQueue: svg('<path d="M3 6h13M3 12h13M3 18h8M18 14v7M14.5 17.5h7"/>'),
   queue: svg(`<path d="M3 6h14M3 12h10M3 18h8"/><path ${F} d="M16 14.2v6.6a.6.6 0 0 0 .92.5l5-3.3a.6.6 0 0 0 0-1l-5-3.3a.6.6 0 0 0-.92.5z"/>`),
-  mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
+  // notepad with a music note
+  lyrics: svg(`<path d="M13 21H4.5A1.5 1.5 0 0 1 3 19.5v-14A1.5 1.5 0 0 1 4.5 4h9A1.5 1.5 0 0 1 15 5.5V11"/><path d="M6 2.5v3M9 2.5v3M12 2.5v3M6 9.5h6M6 13h6M6 16.5h3"/><path d="M19 18.5V8.5c1.6.3 2.8 1.5 2.8 3.2"/><ellipse ${F} cx="16.6" cy="18.7" rx="2.6" ry="2.1" transform="rotate(-20 16.6 18.7)"/>`),
   volHigh: svg(SPEAKER + '<path d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/>', 'i-vhigh'),
   volLow: svg(SPEAKER + '<path d="M16 8.5a5 5 0 0 1 0 7"/>', 'i-vlow'),
   volMute: svg(SPEAKER + '<path d="m16 9.5 5 5M21 9.5l-5 5"/>', 'i-vmute'),
@@ -806,7 +831,7 @@ const TEMPLATE = `
           ${seekRow()}
           <div class="ctrls big">${controls()}</div>
           <div class="now-extra">
-            <button class="icon" data-act="lyrics" aria-label="Lyrics">${IC.mic}</button>
+            <button class="icon" data-act="lyrics" aria-label="Lyrics">${IC.lyrics}</button>
             <button class="icon" data-act="queue" aria-label="Queue">${IC.queue}</button>
           </div>
         </div>
@@ -851,7 +876,7 @@ const TEMPLATE = `
     <p class="plabel q-title">Up next</p><div class="tracks q-list"></div>
   </div>
   <div class="panel-body pb-lyrics">
-    <div class="lyrics-empty">${IC.mic}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>
+    <div class="lyrics-empty">${IC.lyrics}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>
   </div>
 </aside>
 
@@ -864,7 +889,7 @@ const TEMPLATE = `
   <div class="bar-center"><div class="ctrls">${controls()}</div>${seekRow()}</div>
   <div class="bar-right">
     <button class="pill ad-only" data-act="peek-ad">View ad</button>
-    <button class="icon" data-act="lyrics" title="Lyrics" aria-label="Lyrics">${IC.mic}</button>
+    <button class="icon" data-act="lyrics" title="Lyrics" aria-label="Lyrics">${IC.lyrics}</button>
     <button class="icon" data-act="queue" title="Queue" aria-label="Queue">${IC.queue}</button>
     <button class="icon" data-act="mute" title="Mute (M)" aria-label="Mute">${IC.volHigh}${IC.volLow}${IC.volMute}</button>
     <input class="vol" type="range" min="0" max="100" value="80" aria-label="Volume">
@@ -1008,8 +1033,15 @@ function setColor(hex) {
 }
 
 // views
-function go(view) {
-  if (view !== S.view && S.view !== 'now') S.lastView = S.view;
+// Home, Search and Library are top-level, like an app's bottom tabs: Back from Search or Library
+// goes Home. Now playing and playlists open on top, so Back returns to where you were.
+const TAB_ROOTS = ['home', 'search', 'library'];
+
+function go(view, { back = false } = {}) {
+  if (!back && view !== S.view) {
+    S.viewHist = TAB_ROOTS.includes(view) ? (view === 'home' ? [] : ['home'])
+      : [...S.viewHist.filter(v => v !== view && v !== S.view), S.view].slice(-20);
+  }
   S.view = view;
   app.dataset.view = view;
   $$('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === view));
@@ -1274,7 +1306,7 @@ async function loadLyrics(force = false) {
 }
 
 const lyricsCredit = () => 'Lyrics from <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>';
-const lyricsMsg = (title, text, extra = '') => `<div class="lyrics-empty">${IC.mic}<h3>${title}</h3><p>${text}</p>${extra}</div>`;
+const lyricsMsg = (title, text, extra = '') => `<div class="lyrics-empty">${IC.lyrics}<h3>${title}</h3><p>${text}</p>${extra}</div>`;
 const fmtOffset = o => (o > 0 ? '+' : o < 0 ? '−' : '') + Math.abs(o).toFixed(1) + 's';
 
 function renderLyrics(state, r) {
@@ -1784,11 +1816,13 @@ function setEnabled(on) {
   document.documentElement.classList.toggle('hooked-on', on);
   if (!host) return;
   host.classList.toggle('on', on);
-  if (!on) return setPeek(false);
+  if (!on) { setPeek(false); return unguardHistory(); }
   bindVideo();
   renderToggles();
   renderVolume();
-  go(isWatch() ? 'now' : 'home');
+  S.viewHist = [];
+  go(isWatch() ? 'now' : 'home', { back: true });
+  guardHistory();
   refreshTrack(true);
   loadSide();
 }
@@ -1798,7 +1832,74 @@ function setPeek(on, forAd = false) {
   S.peekForAd = on && forAd;
   document.documentElement.classList.toggle('hooked-peek', on);
   host?.classList.toggle('peek', on);
+  if (!on && S.enabled) guardHistory();
   if (!on && lyricsOpen()) loadLyrics();
+}
+
+// Back button
+// hooked keeps a few history entries of its own on top (hookedGuard = 1…GUARDS). Each Back uses
+// one: hooked takes a step back itself and YouTube never sees it, so the music keeps playing.
+// Browsers skip entries a page adds without a tap or key press, so hooked only adds them while
+// you're tapping (see topUpHistory) and never during Back itself.
+const GUARDS = 8;
+let guardHref = '', guardDepth = 0, leaving = false, leaveArmed = 0;
+
+const guardOf = state => typeof state?.hookedGuard === 'number' ? state.hookedGuard : 0;
+
+function topUpHistory() {
+  if (!S.enabled || S.peek || leaving || !navigator.userActivation?.isActive && navigator.userActivation) return;
+  let depth = guardOf(history.state);
+  // Below hooked's entries (YouTube pages while peeking ended, or all used up): start on top
+  if (!depth && guardDepth) guardDepth = 0;
+  const base = history.state && typeof history.state === 'object' ? history.state : {};
+  while (depth < GUARDS) history.pushState({ ...base, hookedGuard: ++depth }, '', location.href);
+  guardDepth = depth;
+  guardHref = location.href;
+}
+
+// Kept for callers: refills when allowed
+const guardHistory = topUpHistory;
+
+// Music mode off: the entry you're on becomes an ordinary one
+function unguardHistory() {
+  if (guardOf(history.state)) history.replaceState({ ...history.state, hookedGuard: false }, '', location.href);
+  guardDepth = 0;
+}
+
+// One step back inside hooked; false when there's nowhere left to go
+function navBack() {
+  const prev = S.viewHist.pop();
+  if (prev) { go(prev, { back: true }); return true; }
+  if (S.view !== 'home') { go('home', { back: true }); return true; }
+  return false;
+}
+
+function hookedBack() {
+  if (app.classList.contains('menu-open')) { app.classList.remove('menu-open'); return true; }
+  if (S.peek) { setPeek(false); return true; }
+  // Panels cover the screen on phones and tablets: Back closes them
+  if (S.panelOpen && innerWidth <= 1100) { S.panelOpen = false; renderToggles(); return true; }
+  return navBack();
+}
+
+function onPopState(e) {
+  if (leaving) { leaving = false; return; }                      // really leaving: let YouTube handle it
+  if (!S.enabled || !guardDepth) return;                          // music mode off, or nothing of hooked's to use
+  const depth = guardOf(history.state);
+  if (depth >= guardDepth) { guardDepth = depth; return; }        // Back while browsing YouTube, or Forward
+  e.stopImmediatePropagation();                                   // YouTube never sees this Back
+  guardDepth = depth;
+  // Lower entries may hold an older song's address: keep the current one
+  if (guardHref && location.href !== guardHref) history.replaceState(history.state, '', guardHref);
+  if (hookedBack()) return;
+  if (Date.now() - leaveArmed < 2500) {
+    // Second Back at Home: step past hooked's entries and the page underneath
+    leaving = true;
+    history.go(-(depth + 1));
+    return;
+  }
+  leaveArmed = Date.now();
+  toast('Press back again to leave hooked');
 }
 
 let saveTimer, pendingSave = {};
@@ -1859,7 +1960,7 @@ const ACTIONS = {
   'lyrics-retry': () => loadLyrics(true),
   'ly-sooner': () => nudgeLyrics(-0.5),
   'ly-later': () => nudgeLyrics(0.5),
-  back: () => go(S.lastView || 'home'),
+  back: () => { if (!navBack()) go('home'); },
   peek: () => setPeek(true),
   'peek-ad': () => setPeek(true, true),
   unpeek: () => setPeek(false),
@@ -1983,6 +2084,10 @@ function buildUI() {
 async function boot() {
   // Registered first thing (content scripts run before YouTube's) so onKey sees keys before YouTube does
   ['keydown', 'keypress', 'keyup'].forEach(t => window.addEventListener(t, onKey, true));
+  // Same for Back, so hooked handles it before YouTube's router
+  window.addEventListener('popstate', onPopState, true);
+  // Refill hooked's Back entries while you tap or type (browsers only accept them then)
+  ['pointerup', 'touchend', 'keydown'].forEach(t => window.addEventListener(t, topUpHistory, true));
   let saved = DEFAULTS;
   try {
     saved = await ENV.get(DEFAULTS);
@@ -2012,7 +2117,11 @@ async function boot() {
   fromHash();
   window.addEventListener('hashchange', fromHash);
 
-  SEL.navEvents.forEach(ev => document.addEventListener(ev, () => { lastHref = location.href; refreshTrack(); }));
+  SEL.navEvents.forEach(ev => document.addEventListener(ev, () => {
+    lastHref = location.href;
+    if (guardOf(history.state)) guardHref = location.href;
+    refreshTrack();
+  }));
   setInterval(() => {
     if (!S.enabled) return;
     bindVideo();

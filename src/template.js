@@ -53,7 +53,7 @@ const TEMPLATE = `
           ${seekRow()}
           <div class="ctrls big">${controls()}</div>
           <div class="now-extra">
-            <button class="icon" data-act="lyrics" aria-label="Lyrics">${IC.mic}</button>
+            <button class="icon" data-act="lyrics" aria-label="Lyrics">${IC.lyrics}</button>
             <button class="icon" data-act="queue" aria-label="Queue">${IC.queue}</button>
           </div>
         </div>
@@ -98,7 +98,7 @@ const TEMPLATE = `
     <p class="plabel q-title">Up next</p><div class="tracks q-list"></div>
   </div>
   <div class="panel-body pb-lyrics">
-    <div class="lyrics-empty">${IC.mic}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>
+    <div class="lyrics-empty">${IC.lyrics}<h3>No track playing</h3><p>Play something and its lyrics show up here.</p></div>
   </div>
 </aside>
 
@@ -111,7 +111,7 @@ const TEMPLATE = `
   <div class="bar-center"><div class="ctrls">${controls()}</div>${seekRow()}</div>
   <div class="bar-right">
     <button class="pill ad-only" data-act="peek-ad">View ad</button>
-    <button class="icon" data-act="lyrics" title="Lyrics" aria-label="Lyrics">${IC.mic}</button>
+    <button class="icon" data-act="lyrics" title="Lyrics" aria-label="Lyrics">${IC.lyrics}</button>
     <button class="icon" data-act="queue" title="Queue" aria-label="Queue">${IC.queue}</button>
     <button class="icon" data-act="mute" title="Mute (M)" aria-label="Mute">${IC.volHigh}${IC.volLow}${IC.volMute}</button>
     <input class="vol" type="range" min="0" max="100" value="80" aria-label="Volume">

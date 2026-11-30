@@ -29,7 +29,7 @@ const ROT = [-4, 3, -2, 5, -3, 2, -5, 4];
 const LIKED = { type: 'playlist', playlistId: 'LL', title: 'Liked videos', count: 'Your likes', liked: true };
 
 const S = {
-  ...DEFAULTS, view: 'home', lastView: 'home', panel: 'queue', panelOpen: innerWidth > 1100,
+  ...DEFAULTS, view: 'home', viewHist: [], panel: 'queue', panelOpen: innerWidth > 1100,
   track: null, queue: [], queueTitle: 'Up next', inPlaylist: false, ad: false, peek: false, peekForAd: false,
   upNext: [], resume: null, showHidden: false,
   recent: [], hist: [], homeTab: 'foryou', genre: 'For you', libTab: 'playlists', lists: {}, cache: {}, loggedIn: null
