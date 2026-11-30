@@ -19,7 +19,7 @@ const SEL = {
 };
 
 const DEFAULTS = { enabled: false, volume: 80, muted: false, repeat: 'off', shuffle: false, showFab: true, blockAds: false };
-const GENRES = ['For you', 'Pop', 'Hip-hop', 'Afrobeats', 'Amapiano', 'R&B', 'Rock', 'K-Pop', 'Lo-fi'];
+const GENRES = ['For you', 'Pop', 'Hip-hop', 'Afrobeats', 'Amapiano', 'R&B', 'Rock', 'K-Pop', 'Lo-fi', 'Podcasts'];
 const TILES = [
   ['Pop', '#E8115B'], ['Hip-hop', '#BA5D07'], ['Afrobeats', '#FFD23F', '#111'], ['Amapiano', '#8BD000', '#111'],
   ['R&B', '#2D46B9'], ['Rock', '#E3201B'], ['K-Pop', '#8D67AB'], ['Lo-fi', '#148A84'],
@@ -31,7 +31,7 @@ const LIKED = { type: 'playlist', playlistId: 'LL', title: 'Liked videos', count
 const S = {
   ...DEFAULTS, view: 'home', lastView: 'home', panel: 'queue', panelOpen: innerWidth > 1100,
   track: null, queue: [], queueTitle: 'Up next', inPlaylist: false, ad: false, peek: false, peekForAd: false,
-  upNext: [], resume: null,
+  upNext: [], resume: null, showHidden: false,
   recent: [], hist: [], homeTab: 'foryou', genre: 'For you', libTab: 'playlists', lists: {}, cache: {}, loggedIn: null
 };
 

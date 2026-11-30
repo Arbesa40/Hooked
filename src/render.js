@@ -142,14 +142,51 @@ function renderTabs() {
   $$('.btab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.homeTab || b.dataset.tab === S.libTab));
 }
 
+// Take turns from several lists, skipping repeats: [a1, b1, c1, a2, b2, …]
+function interleave(lists, skip = new Set()) {
+  const out = [], seen = new Set(skip);
+  for (let i = 0; lists.some(l => i < l.length); i++) {
+    for (const l of lists) {
+      const it = l[i];
+      if (it && !seen.has(it.videoId)) { seen.add(it.videoId); out.push(it); }
+    }
+  }
+  return out;
+}
+
+// For you: radio mixes of what you've played lately, topped up with music from YouTube's feed
+async function forYou() {
+  const seeds = S.recent.slice(0, 3);
+  const mixes = await Promise.all(seeds.map(s => call('watchNext', s.videoId, 'RD' + s.videoId)
+    .then(d => (d.playlist || []).map(v => ({ ...v, fromMix: true })), () => [])));
+  let feed = [];
+  try { feed = (await call('browse', 'FEwhat_to_watch')).videos; } catch {}
+  // Skip what you've just played so it feels fresh
+  const items = interleave([...mixes, feed], new Set(seeds.map(s => s.videoId)));
+  if (splitHome(items).keep.length >= 8) return items;
+  try { return interleave([items, (await call('search', 'top music hits this week')).videos]); } catch { return items; }
+}
+
+async function podcasts() {
+  let items = [];
+  try { items = (await call('browse', 'FEpodcasts_destination')).videos; } catch {}
+  if (splitHome(items, 'podcast').keep.length < 6) try { items = interleave([items, (await call('search', 'podcast full episode')).videos]); } catch {}
+  return items;
+}
+
 async function getGenre(g) {
   if (S.cache[g]) return S.cache[g];
   let items = [];
-  try { items = (g === 'For you' ? await call('browse', 'FEwhat_to_watch') : await call('search', `${g} music`)).videos; } catch {}
-  if (g === 'For you' && items.length < 4) try { items = (await call('search', 'top music hits this week')).videos; } catch {}
+  if (g === 'For you') items = await forYou();
+  else if (g === 'Podcasts') items = await podcasts();
+  else try { items = (await call('search', `${g} music`)).videos; } catch {}
   if (items.length) S.cache[g] = items;
   return items;
 }
+
+// Home shows music only (or podcasts on the Podcasts chip); the rest waits behind "Show hidden"
+const homeKind = g => g === 'Podcasts' ? 'podcast' : 'music';
+const homeItems = g => splitHome(S.cache[g] || [], homeKind(g));
 
 let homeSeq = 0;
 async function loadHome() {
@@ -162,16 +199,24 @@ async function loadHome() {
     return markCurrent();
   }
   const renderChips = () => {
-    chips.innerHTML = html(GENRES.map(g => `<button class="chip${g === S.genre ? ' on' : ''}" data-genre="${esc(g)}">${esc(g)}${S.cache[g] ? `<sup>${S.cache[g].length}</sup>` : ''}</button>`).join(''));
+    chips.innerHTML = html(GENRES.map(g => `<button class="chip${g === S.genre ? ' on' : ''}" data-genre="${esc(g)}">${esc(g)}${S.cache[g] ? `<sup>${homeItems(g).keep.length}</sup>` : ''}</button>`).join(''));
   };
   renderChips();
   if (!S.cache[S.genre]) body.innerHTML = html(skeleton());
-  const items = await getGenre(S.genre);
+  await getGenre(S.genre);
   if (seq !== homeSeq) return;
   renderChips();
+  const { keep, hidden } = homeItems(S.genre);
+  const items = S.showHidden ? [...keep, ...hidden] : keep;
+  const podcast = homeKind(S.genre) === 'podcast';
+  const label = podcast ? 'Episodes' : 'Tracks';
+  const more = hidden.length
+    ? `<div class="home-hidden"><span>${S.showHidden ? `Showing ${hidden.length} ${podcast ? 'other' : 'non-music'} video${hidden.length > 1 ? 's' : ''} too` : `${hidden.length} ${podcast ? 'other' : 'non-music'} video${hidden.length > 1 ? 's' : ''} hidden`}</span><button class="pill" data-act="home-hidden">${S.showHidden ? 'Hide them' : 'Show'}</button></div>`
+    : '';
   body.innerHTML = html(items.length
-    ? `<div class="covers">${covers('home-c', items.slice(0, 8))}</div><h3 class="sec">Tracks</h3><div class="tracks">${rows('home', items.slice(8).length ? items.slice(8) : items)}</div>`
-    : empty("Couldn't load music right now.", '<button class="pill solid" data-genre="For you">Try again</button>'));
+    ? `<div class="covers">${covers('home-c', items.slice(0, 8))}</div><h3 class="sec">${label}</h3><div class="tracks">${rows('home', items.slice(8).length ? items.slice(8) : items)}</div>${more}`
+    : empty(hidden.length ? `Nothing ${podcast ? 'podcast-like' : 'musical'} here right now.` : "Couldn't load music right now.",
+      `<button class="pill solid" data-genre="${esc(S.genre)}">Try again</button>${hidden.length ? ' <button class="pill" data-act="home-hidden">Show everything</button>' : ''}`));
   markCurrent();
 }
 

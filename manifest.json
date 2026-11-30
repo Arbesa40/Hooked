@@ -42,6 +42,7 @@
         "src/config.js",
         "src/env.js",
         "src/utils.js",
+        "src/music.js",
         "src/icons.js",
         "src/template.js",
         "src/render.js",

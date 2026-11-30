@@ -75,6 +75,7 @@ const ACTIONS = {
   },
   queue: () => togglePanel('queue'),
   clearq: clearQueue,
+  'home-hidden': () => { S.showHidden = !S.showHidden; loadHome(); },
   lyrics: () => togglePanel('lyrics'),
   closepanel: () => { S.panelOpen = false; renderToggles(); },
   'lyrics-retry': () => loadLyrics(true),
@@ -112,7 +113,7 @@ function onClick(e) {
   if (d.nav) return go(d.nav);
   if (d.lyt !== undefined) return seekLyric(+d.lyt);
   if (d.i !== undefined) return d.list === 'myq' ? playQueued(+d.i) : play(S.lists[d.list]?.[+d.i]);
-  if (d.genre) { S.genre = d.genre; if (d.genre === 'For you') delete S.cache['For you']; return loadHome(); }
+  if (d.genre) { S.genre = d.genre; S.showHidden = false; if (d.genre === 'For you') delete S.cache['For you']; return loadHome(); }
   if (d.tile) { $('.search-input').value = d.tile; return doSearch(d.tile); }
   if (d.tab) {
     if (d.tab === 'foryou' || d.tab === 'recent') { S.homeTab = d.tab; return loadHome(); }

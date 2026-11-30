@@ -67,6 +67,16 @@
     return url.startsWith('//') ? 'https:' + url : url;
   };
 
+  // ⚠ YouTube: badge markers. Signals Home uses to tell music from everything else
+  function flags(r) {
+    const s = JSON.stringify(r);
+    return {
+      artist: /OFFICIAL_ARTIST_BADGE|BADGE_STYLE_TYPE_VERIFIED_ARTIST|AUDIO_BADGE/.test(s),
+      live: /BADGE_STYLE_TYPE_LIVE_NOW|LIVE_NOW|"style":"LIVE"|"iconType":"LIVE"|\d[\d,.]*[KMk]?\s+watching\b/.test(s),
+      short: /reelWatchEndpoint|"\/shorts\//.test(s)
+    };
+  }
+
   function fromVideo(r) {
     if (!r.videoId) return null;
     const ep = r.navigationEndpoint?.watchEndpoint || {};
@@ -78,7 +88,8 @@
       duration: text(r.lengthText) || findStr(r.thumbnailOverlays, DURATION),
       playlistId: ep.playlistId,
       index: ep.index,
-      selected: !!r.selected
+      selected: !!r.selected,
+      ...flags(r)
     };
   }
 
@@ -99,7 +110,7 @@
     const title = text(md?.title);
     const channel = text(rows[0]?.metadataParts?.[0]?.text);
     const kind = r.contentType || '';
-    if (kind.includes('VIDEO')) return { type: 'video', videoId: r.contentId, title, channel, duration: findStr(r.contentImage, DURATION) };
+    if (kind.includes('VIDEO')) return { type: 'video', videoId: r.contentId, title, channel, duration: findStr(r.contentImage, DURATION), ...flags(r) };
     if (/PLAYLIST|ALBUM|PODCAST/.test(kind)) {
       return { type: 'playlist', playlistId: r.contentId, title, channel, count: findStr(r.contentImage, /\d.*\b(videos?|songs?|episodes?|tracks?)\b/i), thumb: findThumb(r.contentImage) };
     }
