@@ -1,0 +1,9 @@
+{
+  "name": "hooked",
+  "private": true,
+  "description": "Turns YouTube into a clean music player",
+  "scripts": {
+    "build": "node build-lite.js",
+    "test": "node --test"
+  }
+}
